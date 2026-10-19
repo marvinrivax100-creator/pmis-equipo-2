@@ -1,0 +1,95 @@
+{
+  "executed_at": "2026-10-18T22:52:58.410Z",
+  "implementation": "React / Vinext; mismo servicio de aplicación usado por la ruta desplegada, servidor HTTP Node y SQLite",
+  "results": [
+    {
+      "id": "CP-01",
+      "title": "Inicio de sesión y perfil de administrador",
+      "status": "Aprobado",
+      "duration_ms": 23,
+      "evidence": {
+        "login": 200,
+        "role": "Administrador",
+        "session": "Cookie HttpOnly y SameSite=Strict; duración 8 horas"
+      }
+    },
+    {
+      "id": "CP-02",
+      "title": "Crear y recuperar campaña con cliente y presupuesto",
+      "status": "Aprobado",
+      "duration_ms": 6,
+      "evidence": {
+        "http": 201,
+        "name": "Lanzamiento de temporada",
+        "client": "Estudio Aurora",
+        "budget": 2500,
+        "persistencia": "Consulta SQLite al registro insertado"
+      }
+    },
+    {
+      "id": "CP-03",
+      "title": "Registrar analista y comprobar permisos",
+      "status": "Aprobado",
+      "duration_ms": 40,
+      "evidence": {
+        "registro": 201,
+        "login": 200,
+        "role": "Analista",
+        "acceso_administrativo": 403
+      }
+    },
+    {
+      "id": "V-01",
+      "title": "Rechazar contraseña incorrecta",
+      "status": "Aprobado",
+      "duration_ms": 17,
+      "evidence": {
+        "http": 401,
+        "message": "Correo o contraseña incorrectos."
+      }
+    },
+    {
+      "id": "V-02",
+      "title": "Rechazar fechas invertidas y presupuesto negativo",
+      "status": "Aprobado",
+      "duration_ms": 3,
+      "evidence": {
+        "http": 400,
+        "message": "Revisa las fechas y el presupuesto."
+      }
+    },
+    {
+      "id": "V-03",
+      "title": "Contenido, duplicados y aprobación",
+      "status": "Aprobado",
+      "duration_ms": 9,
+      "evidence": {
+        "creacion": 201,
+        "duplicado": 400,
+        "aprobacion": 200
+      }
+    },
+    {
+      "id": "V-04",
+      "title": "Desactivar usuario y revocar acceso",
+      "status": "Aprobado",
+      "duration_ms": 4,
+      "evidence": {
+        "actualizacion": 200,
+        "sesion_desactivada": 401
+      }
+    },
+    {
+      "id": "V-05",
+      "title": "Cerrar sesión e impedir reutilización",
+      "status": "Aprobado",
+      "duration_ms": 4,
+      "evidence": {
+        "logout": 200,
+        "sesion_anterior": 401
+      }
+    }
+  ],
+  "passed": 8,
+  "total": 8
+}

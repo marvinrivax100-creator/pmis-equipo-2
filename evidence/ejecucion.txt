@@ -1,0 +1,8 @@
+PASS CP-01 Inicio de sesión y perfil de administrador
+PASS CP-02 Crear y recuperar campaña con cliente y presupuesto
+PASS CP-03 Registrar analista y comprobar permisos
+PASS V-01 Rechazar contraseña incorrecta
+PASS V-02 Rechazar fechas invertidas y presupuesto negativo
+PASS V-03 Contenido, duplicados y aprobación
+PASS V-04 Desactivar usuario y revocar acceso
+PASS V-05 Cerrar sesión e impedir reutilización
