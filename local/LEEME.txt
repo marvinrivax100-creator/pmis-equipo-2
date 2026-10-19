@@ -1,0 +1,28 @@
+PMIS EQUIPO 2 - VERSION LOCAL
+
+REQUISITOS
+Windows con Docker Desktop abierto. La primera instalación requiere Internet para descargar Node y dependencias.
+
+INICIAR
+1. Extrae todo el ZIP a una carpeta.
+2. Abre Docker Desktop y espera a que esté funcionando.
+3. Ejecuta INICIAR.bat dentro de la carpeta pmis-local.
+4. Se abrirá http://localhost:3000.
+5. Pulsa Preparar cuenta de demostración.
+6. Ingresa con admin@pmis.test y Pmis2026!
+
+Desde PowerShell también puedes ejecutar: docker compose up -d --build
+Para detenerlo sin borrar registros: docker compose stop
+Para iniciarlo otra vez: docker compose start
+
+DATOS
+SQLite conserva los registros en el volumen pmis_data. Detener el contenedor no borra los datos.
+El sistema solo se expone en 127.0.0.1 de tu PC. No incluye inicio de sesión de Google.
+No uses docker compose down -v si quieres conservar los registros.
+
+PRUEBAS
+Con Node 24: node tests/integration.mjs
+La aplicación y las ocho pruebas técnicas se verificaron con Node en el entorno de desarrollo. El contenedor Docker no pudo ejecutarse en ese entorno; requiere comprobar el arranque con Docker Desktop en tu PC.
+
+ALCANCE
+Conserva interfaz, clientes, campañas, contenidos, usuarios y roles del PMIS. El servidor usa Node HTTP y SQLite en lugar de D1. Para HTTP local la cookie no utiliza Secure; conserva HttpOnly, SameSite=Strict y duración de ocho horas.

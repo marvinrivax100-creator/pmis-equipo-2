@@ -1,0 +1,16 @@
+{
+  "fecha": "2026-10-19T04:12:08.634Z",
+  "registro": {
+    "http": 201,
+    "usuario": "analista.campanas@pmis.test",
+    "role": "Analista"
+  },
+  "acceso": {
+    "http": 200,
+    "role": "Analista"
+  },
+  "administracion": {
+    "http": 403,
+    "mensaje": "No tienes permisos para administrar usuarios."
+  }
+}

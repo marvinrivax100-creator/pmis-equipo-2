@@ -1,0 +1,10 @@
+services:
+  pmis:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - pmis_data:/app/data
+    restart: unless-stopped
+volumes:
+  pmis_data:
