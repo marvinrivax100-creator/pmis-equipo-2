@@ -1,0 +1,7 @@
+import {sqliteTable,text,integer,real} from 'drizzle-orm/sqlite-core';
+export const users=sqliteTable('users',{id:text('id').primaryKey(),name:text('name').notNull(),email:text('email').notNull().unique(),password:text('password').notNull(),role:text('role').notNull(),active:integer('active').notNull().default(1)});
+export const sessions=sqliteTable('sessions',{token:text('token').primaryKey(),userId:text('user_id').notNull().references(()=>users.id),expires:integer('expires').notNull()});
+export const clients=sqliteTable('clients',{id:text('id').primaryKey(),name:text('name').notNull(),email:text('email').notNull(),sector:text('sector').notNull()});
+export const campaigns=sqliteTable('campaigns',{id:text('id').primaryKey(),name:text('name').notNull(),clientId:text('client_id').notNull().references(()=>clients.id),start:text('start').notNull(),end:text('end').notNull(),budget:real('budget').notNull(),objective:text('objective').notNull(),status:text('status').notNull().default('Planificada'),created:text('created').notNull()});
+export const contents=sqliteTable('contents',{id:text('id').primaryKey(),title:text('title').notNull(),campaignId:text('campaign_id').notNull().references(()=>campaigns.id),date:text('date').notNull(),channel:text('channel').notNull(),status:text('status').notNull().default('Borrador')});
+export const audit=sqliteTable('audit',{id:text('id').primaryKey(),action:text('action').notNull(),actor:text('actor').notNull(),created:text('created').notNull()});
