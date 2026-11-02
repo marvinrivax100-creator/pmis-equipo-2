@@ -1,28 +1,38 @@
 # Tablero de seguimiento del Sprint 2
 
 PMIS Equipo 2. Período: 19 de octubre al 1 de noviembre de 2026.
-Responsable del seguimiento: Equipo 2.
+Responsable: Equipo 2.
 
-| Pendiente | En revisión | Completado |
-| --- | --- | --- |
-| S2-DEF-01: validar fechas de calendario al registrar campañas. | Aceptación de historias y observaciones del docente. | Batería negativa: 28 de 28 casos ejecutados. |
-| S2-DEF-02: validar fechas de calendario al registrar contenidos. | | CP-04: contraseña incorrecta, HTTP 401. |
-| HU-08: crear y editar roles personalizados. | | CP-05: contenido duplicado, HTTP 400 sin inserción. |
-| Comprobar arranque y persistencia con Docker Desktop. | | CP-06: rol Analista sin permiso administrativo, HTTP 403. |
-| | | Matriz, respuestas HTTP, conteos SQLite y registro de defectos. |
+| Completado | Evidencia |
+| --- | --- |
+| Ejecutar y aprobar los 28 casos negativos. | evidence/sprint2/results.json |
+| Cerrar S2-DEF-01: validar fechas de campañas. | N-21: HTTP 400 sin inserción. |
+| Cerrar S2-DEF-02: validar fechas de contenidos. | N-25: HTTP 400 sin inserción. |
+| Completar creación, edición, asignación y eliminación de roles personalizados. | R-01 a R-13 en roles.json. |
+| Aplicar y revocar permisos en sesiones existentes. | R-06 a R-09. |
+| Validar días del calendario y años bisiestos. | F-01 de la batería complementaria. |
+| Reejecutar las ocho pruebas del Sprint 1. | evidence/results.json |
+| Construir e iniciar Docker y conservar datos tras reiniciar. | GitHub Actions 41377031505: success. |
 
-Resultado de la batería: 26 pruebas aprobadas y 2 fallidas (92,86 % de aprobación).
-Los defectos de fechas siguen abiertos; no se declara que el producto esté terminado.
+Resultado final: 28 de 28 pruebas negativas, 14 de 14 comprobaciones complementarias y ocho de ocho pruebas de regresión aprobadas.
+Defectos registrados: dos cerrados; ninguno abierto en esta batería.
 
-## Evidencias
+[Verificación Docker](https://github.com/marvinrivax100-creator/pmis-equipo-2/actions/runs/41377031505)
 
-- [Resultados de los 28 casos](../evidence/sprint2/results.json)
-- [Matriz de casos](../evidence/sprint2/casos.csv)
-- [Registro de defectos](../evidence/sprint2/defectos.csv)
-- [Salida de ejecución](../evidence/sprint2/ejecucion.txt)
-- [Script de pruebas](../tests/sprint2.mjs)
+## Siguiente sprint
 
-Para reproducir con Node 24, situarse en la carpeta local y ejecutar `node tests/sprint2.mjs`.
-La batería utiliza SQLite en memoria y no modifica los registros de la aplicación.
+- Integración de contenidos, briefs y flujo creativo, según el Plan de Pruebas.
+- Revisión de asignaciones de responsabilidades por proyecto.
+- Mantener las baterías como regresión y recoger observaciones del docente.
 
-Próxima revisión propuesta: Sprint 3, del 2 al 15 de noviembre de 2026.
+## Reproducir
+
+Con Node 24, desde local:
+
+```
+node tests/sprint2.mjs
+node tests/roles.mjs
+node tests/integration.mjs
+```
+
+La ejecución inicial con dos fallos se conserva en evidence/sprint2/antes_correccion. La versión corregida corresponde al commit 5e114b8. El informe y las pruebas se refieren al alcance del Sprint 2.

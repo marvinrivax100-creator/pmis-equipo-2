@@ -1,12 +1,12 @@
 {
-  "executed_at": "2026-10-19T03:59:06.482Z",
-  "implementation": "React / Vinext; mismo servicio de aplicación usado por la ruta desplegada, servidor HTTP Node y SQLite",
+  "executed_at": "2026-11-02T02:15:03.849Z",
+  "implementation": "PMIS local: React, servicio Node HTTP y SQLite",
   "results": [
     {
       "id": "CP-01",
       "title": "Inicio de sesión y perfil de administrador",
       "status": "Aprobado",
-      "duration_ms": 37,
+      "duration_ms": 23,
       "evidence": {
         "login": 200,
         "role": "Administrador",
@@ -17,7 +17,7 @@
       "id": "CP-02",
       "title": "Crear y recuperar campaña con cliente y presupuesto",
       "status": "Aprobado",
-      "duration_ms": 6,
+      "duration_ms": 5,
       "evidence": {
         "http": 201,
         "name": "Lanzamiento de temporada",
@@ -30,7 +30,7 @@
       "id": "CP-03",
       "title": "Registrar analista y comprobar permisos",
       "status": "Aprobado",
-      "duration_ms": 87,
+      "duration_ms": 46,
       "evidence": {
         "registro": 201,
         "login": 200,
@@ -42,7 +42,7 @@
       "id": "V-01",
       "title": "Rechazar contraseña incorrecta",
       "status": "Aprobado",
-      "duration_ms": 27,
+      "duration_ms": 16,
       "evidence": {
         "http": 401,
         "message": "Correo o contraseña incorrectos."
@@ -52,7 +52,7 @@
       "id": "V-02",
       "title": "Rechazar fechas invertidas y presupuesto negativo",
       "status": "Aprobado",
-      "duration_ms": 4,
+      "duration_ms": 2,
       "evidence": {
         "http": 400,
         "message": "Revisa las fechas y el presupuesto."
@@ -62,7 +62,7 @@
       "id": "V-03",
       "title": "Contenido, duplicados y aprobación",
       "status": "Aprobado",
-      "duration_ms": 12,
+      "duration_ms": 5,
       "evidence": {
         "creacion": 201,
         "duplicado": 400,
@@ -73,7 +73,7 @@
       "id": "V-04",
       "title": "Desactivar usuario y revocar acceso",
       "status": "Aprobado",
-      "duration_ms": 4,
+      "duration_ms": 2,
       "evidence": {
         "actualizacion": 200,
         "sesion_desactivada": 401
@@ -83,7 +83,7 @@
       "id": "V-05",
       "title": "Cerrar sesión e impedir reutilización",
       "status": "Aprobado",
-      "duration_ms": 5,
+      "duration_ms": 2,
       "evidence": {
         "logout": 200,
         "sesion_anterior": 401

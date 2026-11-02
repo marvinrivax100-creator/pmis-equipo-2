@@ -1,0 +1,829 @@
+{
+  "executed_at": "2026-11-02T01:35:53.546Z",
+  "environment": {
+    "node": "v24.22.1",
+    "service": "Node HTTP /api/pmis",
+    "database": "SQLite aislada en memoria con claves foráneas activas",
+    "application": "PMIS local React + Node + SQLite",
+    "source_sha256": "2285bade1f7e620bea0d06392448c28d7cbbc1e7d59a34f40955c11e0c385e48",
+    "http": "Peticiones HTTP a servidor efímero local; sin mocks"
+  },
+  "total": 28,
+  "passed": 26,
+  "failed": 2,
+  "results": [
+    {
+      "id": "CP-04",
+      "title": "Contraseña incorrecta",
+      "method": "POST",
+      "path": "/api/pmis/login",
+      "request": {
+        "email": "admin@pmis.test",
+        "password": "[dato de prueba omitido]"
+      },
+      "auth": "Sin sesión",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Correo o contraseña incorrectos."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 20
+    },
+    {
+      "id": "CP-05",
+      "title": "Contenido duplicado en la misma campaña y fecha",
+      "method": "POST",
+      "path": "/api/pmis/contents",
+      "request": {
+        "title": "Publicación de prueba",
+        "campaign_id": "4438c5a1-fcfc-4282-a573-f22bc972311b",
+        "date": "2026-11-10",
+        "channel": "Instagram"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Ya existe contenido para esa campaña y fecha."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 2
+    },
+    {
+      "id": "CP-06",
+      "title": "Operación administrativa con rol Analista",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "Usuario de prueba",
+        "email": "nuevo@pmis.test",
+        "password": "[dato de prueba omitido]",
+        "role": "Analista"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 403,
+      "obtained": 403,
+      "response": {
+        "error": "No tienes permisos para administrar usuarios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 2
+    },
+    {
+      "id": "N-01",
+      "title": "Acceso con correo vacío",
+      "method": "POST",
+      "path": "/api/pmis/login",
+      "request": {
+        "email": "",
+        "password": "[dato de prueba omitido]"
+      },
+      "auth": "Sin sesión",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Completa todos los campos obligatorios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-02",
+      "title": "Acceso con contraseña vacía",
+      "method": "POST",
+      "path": "/api/pmis/login",
+      "request": {
+        "email": "admin@pmis.test",
+        "password": "[vacía]"
+      },
+      "auth": "Sin sesión",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Completa todos los campos obligatorios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-03",
+      "title": "Acceso con correo no registrado",
+      "method": "POST",
+      "path": "/api/pmis/login",
+      "request": {
+        "email": "ausente@pmis.test",
+        "password": "[dato de prueba omitido]"
+      },
+      "auth": "Sin sesión",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Correo o contraseña incorrectos."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-04",
+      "title": "Consultar datos sin sesión",
+      "method": "GET",
+      "path": "/api/pmis/state",
+      "auth": "Sin sesión",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Inicia sesión para continuar."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-05",
+      "title": "Consultar datos con sesión inexistente",
+      "method": "GET",
+      "path": "/api/pmis/state",
+      "auth": "Sesión de prueba enviada",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Inicia sesión para continuar."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-06",
+      "title": "Inicio de sesión de usuario desactivado",
+      "method": "POST",
+      "path": "/api/pmis/login",
+      "request": {
+        "email": "analista.sprint2@pmis.test",
+        "password": "[dato de prueba omitido]"
+      },
+      "auth": "Sin sesión",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Correo o contraseña incorrectos."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-07",
+      "title": "Reutilizar sesión de usuario desactivado",
+      "method": "GET",
+      "path": "/api/pmis/state",
+      "auth": "Sesión de prueba enviada",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Inicia sesión para continuar."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-08",
+      "title": "Reutilizar sesión cerrada",
+      "method": "GET",
+      "path": "/api/pmis/state",
+      "auth": "Sesión de prueba enviada",
+      "expected": 401,
+      "obtained": 401,
+      "response": {
+        "error": "Inicia sesión para continuar."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 2
+    },
+    {
+      "id": "N-09",
+      "title": "Registrar usuario sin nombre",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "",
+        "email": "nuevo@pmis.test",
+        "password": "[dato de prueba omitido]",
+        "role": "Analista"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Completa todos los campos obligatorios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-10",
+      "title": "Registrar usuario con contraseña vacía",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "Usuario de prueba",
+        "email": "nuevo@pmis.test",
+        "password": "[vacía]",
+        "role": "Analista"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Completa todos los campos obligatorios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-11",
+      "title": "Registrar usuario con contraseña corta",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "Usuario de prueba",
+        "email": "nuevo@pmis.test",
+        "password": "[dato de prueba omitido]",
+        "role": "Analista"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Revisa el correo, el rol y la contraseña (mínimo 8 caracteres)."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-12",
+      "title": "Registrar usuario con correo inválido",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "Usuario de prueba",
+        "email": "correo-invalido",
+        "password": "[dato de prueba omitido]",
+        "role": "Analista"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Revisa el correo, el rol y la contraseña (mínimo 8 caracteres)."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-13",
+      "title": "Asignar un rol fuera del catálogo",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "Usuario de prueba",
+        "email": "nuevo@pmis.test",
+        "password": "[dato de prueba omitido]",
+        "role": "Rol inexistente"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Revisa el correo, el rol y la contraseña (mínimo 8 caracteres)."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-14",
+      "title": "Registrar un correo duplicado",
+      "method": "POST",
+      "path": "/api/pmis/users",
+      "request": {
+        "name": "Usuario de prueba",
+        "email": "admin@pmis.test",
+        "password": "[dato de prueba omitido]",
+        "role": "Analista"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "El correo ya está registrado."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 15
+    },
+    {
+      "id": "N-15",
+      "title": "Desactivar la propia cuenta administradora",
+      "method": "PUT",
+      "path": "/api/pmis/users/admin",
+      "request": {
+        "role": "Administrador",
+        "active": false
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "No puedes desactivar ni cambiar tu propio rol."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-16",
+      "title": "Campaña con cliente inexistente",
+      "method": "POST",
+      "path": "/api/pmis/campaigns",
+      "request": {
+        "name": "Campaña de validación",
+        "client_id": "cliente-inexistente",
+        "start": "2026-11-01",
+        "end": "2026-11-30",
+        "budget": 1500,
+        "objective": "Verificar las validaciones del PMIS"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Selecciona un cliente válido."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-17",
+      "title": "Campaña con fechas invertidas",
+      "method": "POST",
+      "path": "/api/pmis/campaigns",
+      "request": {
+        "name": "Campaña de validación",
+        "client_id": "client-demo",
+        "start": "2026-11-30",
+        "end": "2026-11-01",
+        "budget": 1500,
+        "objective": "Verificar las validaciones del PMIS"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Revisa las fechas y el presupuesto."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-18",
+      "title": "Campaña con presupuesto negativo",
+      "method": "POST",
+      "path": "/api/pmis/campaigns",
+      "request": {
+        "name": "Campaña de validación",
+        "client_id": "client-demo",
+        "start": "2026-11-01",
+        "end": "2026-11-30",
+        "budget": -100,
+        "objective": "Verificar las validaciones del PMIS"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Revisa las fechas y el presupuesto."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-19",
+      "title": "Campaña con nombre vacío",
+      "method": "POST",
+      "path": "/api/pmis/campaigns",
+      "request": {
+        "name": "",
+        "client_id": "client-demo",
+        "start": "2026-11-01",
+        "end": "2026-11-30",
+        "budget": 1500,
+        "objective": "Verificar las validaciones del PMIS"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Completa todos los campos obligatorios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-20",
+      "title": "Campaña con formato de fecha inválido",
+      "method": "POST",
+      "path": "/api/pmis/campaigns",
+      "request": {
+        "name": "Campaña de validación",
+        "client_id": "client-demo",
+        "start": "01/11/2026",
+        "end": "2026-11-30",
+        "budget": 1500,
+        "objective": "Verificar las validaciones del PMIS"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Revisa las fechas y el presupuesto."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-21",
+      "title": "Campaña con fecha inexistente en el calendario",
+      "method": "POST",
+      "path": "/api/pmis/campaigns",
+      "request": {
+        "name": "Campaña de validación",
+        "client_id": "client-demo",
+        "start": "2026-02-30",
+        "end": "2026-03-10",
+        "budget": 1500,
+        "objective": "Verificar las validaciones del PMIS"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 201,
+      "response": {
+        "id": "9e0e31da-8c23-4f30-84d6-75f0288b9a38"
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 1,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "status": "Fallida",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-22",
+      "title": "Contenido con campaña inexistente",
+      "method": "POST",
+      "path": "/api/pmis/contents",
+      "request": {
+        "title": "Publicación de prueba",
+        "campaign_id": "campaña-inexistente",
+        "date": "2026-11-10",
+        "channel": "Instagram"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Campaña inválida."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-23",
+      "title": "Contenido con título vacío",
+      "method": "POST",
+      "path": "/api/pmis/contents",
+      "request": {
+        "title": "",
+        "campaign_id": "4438c5a1-fcfc-4282-a573-f22bc972311b",
+        "date": "2026-11-11",
+        "channel": "Instagram"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Completa todos los campos obligatorios."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-24",
+      "title": "Contenido con estado fuera del catálogo",
+      "method": "PUT",
+      "path": "/api/pmis/contents/7ded1c0a-0d50-463d-b3b6-b0414d8454cd",
+      "request": {
+        "status": "Estado inexistente"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 400,
+      "response": {
+        "error": "Estado inválido."
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "status": "Aprobada",
+      "duration_ms": 1
+    },
+    {
+      "id": "N-25",
+      "title": "Contenido con fecha inexistente en el calendario",
+      "method": "POST",
+      "path": "/api/pmis/contents",
+      "request": {
+        "title": "Publicación de prueba",
+        "campaign_id": "4438c5a1-fcfc-4282-a573-f22bc972311b",
+        "date": "2026-02-30",
+        "channel": "Instagram"
+      },
+      "auth": "Sesión de prueba enviada",
+      "expected": 400,
+      "obtained": 201,
+      "response": {
+        "ok": true
+      },
+      "before": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 1
+      },
+      "after": {
+        "users": 2,
+        "campaigns": 2,
+        "contents": 2
+      },
+      "status": "Fallida",
+      "duration_ms": 1
+    }
+  ]
+}

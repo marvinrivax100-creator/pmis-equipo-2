@@ -1,0 +1,9 @@
+<html lang="es"><meta charset="utf-8"><title>PMIS Equipo 2 Verificación de cierre</title><style>body{margin:0;background:#f3f6f5;color:#22352e;font:16px Arial}main{max-width:1200px;margin:28px auto;padding:28px;background:white}h1{font-size:29px;margin:6px 0 14px}h2{font-size:21px}small{color:#62746a}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:10px;border-bottom:1px solid #dfe7e3;text-align:left}th{background:#e7efeb}.ok{color:#1c694c}.bad{color:#a93432}pre{background:#f3f6f5;padding:18px;white-space:pre-wrap;font-size:15px;line-height:1.45}.meta{padding-bottom:16px;border-bottom:1px solid #ddd}.stats{font-size:24px;display:flex;gap:40px;margin:22px 0}.tag{font-size:14px;letter-spacing:2px;color:#376451}section{margin-top:24px}</style><main><div class="tag">PMIS / EQUIPO 2 / SPRINT 2</div><h1>CP-05 · Contenido duplicado en la misma campaña y fecha</h1><p class="meta"><small>Ejecución: 2026-11-02T02:15:03.642Z · Node v24.22.1 · SQLite · Servicio PMIS</small></p><div class="stats"><b>Esperado: HTTP 400</b><b>Obtenido: HTTP 400</b><b class="ok">Aprobada</b></div><h2>Petición</h2><pre>POST /api/pmis/contents
+{
+  &quot;title&quot;: &quot;Publicación de prueba&quot;,
+  &quot;campaign_id&quot;: &quot;fdb4affa-a301-4c17-8d31-44bcd3ed8ae9&quot;,
+  &quot;date&quot;: &quot;2026-11-10&quot;,
+  &quot;channel&quot;: &quot;Instagram&quot;
+}</pre><h2>Respuesta del servicio</h2><pre>{
+  &quot;error&quot;: &quot;Ya existe contenido para esa campaña y fecha.&quot;
+}</pre><p>Registros antes: {'users': 2, 'campaigns': 1, 'contents': 1}<br>Registros después: {'users': 2, 'campaigns': 1, 'contents': 1}</p><small>Fuente: evidence/sprint2/results.json · Reprueba del servicio del PMIS.</small></main></html>

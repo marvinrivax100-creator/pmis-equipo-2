@@ -1,0 +1,27 @@
+PMIS EQUIPO 2 - CIERRE DEL SPRINT 2
+
+RESULTADO FINAL
+28 pruebas negativas aprobadas.
+14 comprobaciones de roles y calendario aprobadas.
+8 pruebas de regresión aprobadas.
+Dos defectos de fechas corregidos y cerrados.
+
+DOCKER
+Construcción, arranque, reinicio y persistencia comprobados en GitHub Actions sobre Ubuntu.
+Ejecución: 41377031505, resultado success, commit 5e114b8.
+Registros: docker-github.json y docker-github.log.
+
+TRAZABILIDAD
+antes_correccion/results.json conserva la ejecución inicial con 26 aprobadas y dos fallidas.
+results.json y casos.csv contienen la reprueba final de los 28 casos.
+roles.json contiene las comprobaciones complementarias.
+defectos.csv conserva los dos defectos con estado Cerrado.
+Los informes HTML se construyen a partir de estos registros.
+Las capturas internas de campaña y usuario son referencias del 18/10/2026.
+Las capturas PMIS_Cierre muestran la verificación del 01/11/2026.
+
+REPRODUCIR CON NODE 24
+node tests/sprint2.mjs
+node tests/roles.mjs
+node tests/integration.mjs
+Las baterías usan SQLite aislada y no modifican los registros de la aplicación.

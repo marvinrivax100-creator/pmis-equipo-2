@@ -1,28 +1,36 @@
 PMIS EQUIPO 2 - VERSION LOCAL
 
-REQUISITOS
-Windows con Docker Desktop abierto. La primera instalación requiere Internet para descargar Node y dependencias.
+INICIAR CON NODE
+1. Instala Node.js 24 si no lo tienes.
+2. Extrae todo el ZIP.
+3. Ejecuta INICIAR_NODE.bat. El paquete incluye la interfaz compilada.
+4. Abre http://localhost:3000.
+5. Pulsa Preparar cuenta de demostración y luego ingresa.
+Cuenta académica de prueba: admin@pmis.test / Pmis2026!
+Para detener el servidor Node, cierra su ventana o pulsa Ctrl+C.
+Los registros se guardan en data/pmis.sqlite. No borres esa carpeta si quieres conservarlos.
 
-INICIAR
-1. Extrae todo el ZIP a una carpeta.
-2. Abre Docker Desktop y espera a que esté funcionando.
-3. Ejecuta INICIAR.bat dentro de la carpeta pmis-local.
-4. Se abrirá http://localhost:3000.
-5. Pulsa Preparar cuenta de demostración.
-6. Ingresa con admin@pmis.test y Pmis2026!
+INICIAR CON DOCKER
+Con Docker Desktop abierto, ejecuta INICIAR.bat o docker compose up -d --build.
+Para detener sin borrar los datos: docker compose stop.
+Los datos se conservan en el volumen pmis_data.
 
-Desde PowerShell también puedes ejecutar: docker compose up -d --build
-Para detenerlo sin borrar registros: docker compose stop
-Para iniciarlo otra vez: docker compose start
+VALIDACION
+28 pruebas negativas aprobadas; 14 comprobaciones de roles y calendario aprobadas; 8 pruebas de regresión aprobadas.
+Docker fue construido, iniciado y reiniciado en GitHub Actions sobre Ubuntu; la campaña y el rol persistieron.
+Registro: evidence/sprint2/docker-github.json y docker-github.log.
 
-DATOS
-SQLite conserva los registros en el volumen pmis_data. Detener el contenedor no borra los datos.
-El sistema solo se expone en 127.0.0.1 de tu PC. No incluye inicio de sesión de Google.
-No uses docker compose down -v si quieres conservar los registros.
+FUNCIONES
+Clientes, campañas, contenidos, usuarios, roles personalizados con permisos y reportes CSV.
+Los roles predefinidos están protegidos. Un rol asignado a usuarios no puede eliminarse.
+La validación de fechas se aplica en el servidor, incluidos días inexistentes y años bisiestos.
 
-PRUEBAS
-Con Node 24: node tests/integration.mjs
-La aplicación y las ocho pruebas técnicas se verificaron con Node en el entorno de desarrollo. El contenedor Docker no pudo ejecutarse en ese entorno; requiere comprobar el arranque con Docker Desktop en tu PC.
+REPRODUCIR PRUEBAS
+Desde pmis-local con Node 24:
+node tests/sprint2.mjs
+node tests/roles.mjs
+node tests/integration.mjs
+Las baterías usan SQLite aislada en memoria.
 
 ALCANCE
-Conserva interfaz, clientes, campañas, contenidos, usuarios y roles del PMIS. El servidor usa Node HTTP y SQLite en lugar de D1. Para HTTP local la cookie no utiliza Secure; conserva HttpOnly, SameSite=Strict y duración de ocho horas.
+El paquete corresponde al incremento revisado en Sprint 2. Otras funciones previstas en sprints posteriores, como briefs completos y métricas externas, no forman parte de esta entrega.

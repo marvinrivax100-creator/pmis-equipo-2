@@ -1,0 +1,69 @@
+{
+  "run_id": 41377031505,
+  "commit": "5e114b8f8a2d7a818f5c0d059c4a08bc0c80ffe4",
+  "url": "https://github.com/marvinrivax100-creator/pmis-equipo-2/actions/runs/41377031505",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 125059401005,
+      "name": "verificar",
+      "conclusion": "success",
+      "started_at": "2026-11-02T02:18:42Z",
+      "completed_at": "2026-11-02T02:19:12Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pruebas negativas y de roles",
+          "conclusion": "success"
+        },
+        {
+          "name": "Construir e iniciar el contenedor",
+          "conclusion": "success"
+        },
+        {
+          "name": "Comprobar acceso, roles, campaña y fechas",
+          "conclusion": "success"
+        },
+        {
+          "name": "Reiniciar el contenedor",
+          "conclusion": "success"
+        },
+        {
+          "name": "Comprobar persistencia",
+          "conclusion": "success"
+        },
+        {
+          "name": "Conservar resultados",
+          "conclusion": "success"
+        },
+        {
+          "name": "Detener entorno de pruebas",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

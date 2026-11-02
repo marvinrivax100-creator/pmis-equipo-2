@@ -1,0 +1,29 @@
+Aprobada CP-04 HTTP 401 Contraseña incorrecta
+Aprobada CP-05 HTTP 400 Contenido duplicado en la misma campaña y fecha
+Aprobada CP-06 HTTP 403 Operación administrativa con rol Analista
+Aprobada N-01 HTTP 400 Acceso con correo vacío
+Aprobada N-02 HTTP 400 Acceso con contraseña vacía
+Aprobada N-03 HTTP 401 Acceso con correo no registrado
+Aprobada N-04 HTTP 401 Consultar datos sin sesión
+Aprobada N-05 HTTP 401 Consultar datos con sesión inexistente
+Aprobada N-06 HTTP 401 Inicio de sesión de usuario desactivado
+Aprobada N-07 HTTP 401 Reutilizar sesión de usuario desactivado
+Aprobada N-08 HTTP 401 Reutilizar sesión cerrada
+Aprobada N-09 HTTP 400 Registrar usuario sin nombre
+Aprobada N-10 HTTP 400 Registrar usuario con contraseña vacía
+Aprobada N-11 HTTP 400 Registrar usuario con contraseña corta
+Aprobada N-12 HTTP 400 Registrar usuario con correo inválido
+Aprobada N-13 HTTP 400 Asignar un rol fuera del catálogo
+Aprobada N-14 HTTP 400 Registrar un correo duplicado
+Aprobada N-15 HTTP 400 Desactivar la propia cuenta administradora
+Aprobada N-16 HTTP 400 Campaña con cliente inexistente
+Aprobada N-17 HTTP 400 Campaña con fechas invertidas
+Aprobada N-18 HTTP 400 Campaña con presupuesto negativo
+Aprobada N-19 HTTP 400 Campaña con nombre vacío
+Aprobada N-20 HTTP 400 Campaña con formato de fecha inválido
+Fallida N-21 HTTP 201 Campaña con fecha inexistente en el calendario
+Aprobada N-22 HTTP 400 Contenido con campaña inexistente
+Aprobada N-23 HTTP 400 Contenido con título vacío
+Aprobada N-24 HTTP 400 Contenido con estado fuera del catálogo
+Fallida N-25 HTTP 201 Contenido con fecha inexistente en el calendario
+{"total":28,"passed":26,"failed":2}

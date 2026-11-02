@@ -22,8 +22,8 @@ N-17,Campaña con fechas invertidas,400,400,Aprobada
 N-18,Campaña con presupuesto negativo,400,400,Aprobada
 N-19,Campaña con nombre vacío,400,400,Aprobada
 N-20,Campaña con formato de fecha inválido,400,400,Aprobada
-N-21,Campaña con fecha inexistente en el calendario,400,201,Fallida
+N-21,Campaña con fecha inexistente en el calendario,400,400,Aprobada
 N-22,Contenido con campaña inexistente,400,400,Aprobada
 N-23,Contenido con título vacío,400,400,Aprobada
 N-24,Contenido con estado fuera del catálogo,400,400,Aprobada
-N-25,Contenido con fecha inexistente en el calendario,400,201,Fallida
+N-25,Contenido con fecha inexistente en el calendario,400,400,Aprobada
