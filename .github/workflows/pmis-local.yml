@@ -1,0 +1,43 @@
+name: Verificar PMIS local y Docker
+on:
+  push:
+    paths:
+      - 'local/**'
+      - '.github/workflows/pmis-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pruebas negativas y de roles
+        run: |
+          node tests/sprint2.mjs
+          node tests/roles.mjs
+          node tests/integration.mjs
+      - name: Construir e iniciar el contenedor
+        run: docker compose -p pmisci up -d --build
+      - name: Comprobar acceso, roles, campaña y fechas
+        run: node tests/docker-smoke.mjs prepare
+      - name: Reiniciar el contenedor
+        run: docker compose -p pmisci restart
+      - name: Comprobar persistencia
+        run: node tests/docker-smoke.mjs verify
+      - name: Conservar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-pmis-local
+          path: local/evidence/
+      - name: Detener entorno de pruebas
+        if: always()
+        run: docker compose -p pmisci down -v

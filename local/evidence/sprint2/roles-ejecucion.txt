@@ -1,0 +1,14 @@
+PASS R-01 Crear rol personalizado y persistir permisos
+PASS R-02 Rechazar rol duplicado sin distinguir mayúsculas
+PASS R-03 Rechazar nombre de rol vacío
+PASS R-04 Rechazar permiso inexistente
+PASS R-05 Asignar rol personalizado e iniciar sesión
+PASS R-06 Guardar campaña con permiso personalizado
+PASS R-07 Restringir usuarios y roles sin permiso
+PASS R-08 Renombrar rol conservando usuarios y sesiones
+PASS R-09 Revocar permiso de una sesión existente
+PASS R-10 Proteger roles predefinidos del sistema
+PASS R-11 Impedir eliminar rol asignado a usuarios
+PASS R-12 Eliminar rol personalizado sin asignaciones
+PASS R-13 Exigir sesión para consultar roles
+PASS F-01 Validar meses, días y años bisiestos

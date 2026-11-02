@@ -1,16 +1,16 @@
 {
-  "executed_at": "2026-11-02T01:35:53.546Z",
+  "executed_at": "2026-11-02T02:15:03.642Z",
   "environment": {
     "node": "v24.22.1",
     "service": "Node HTTP /api/pmis",
     "database": "SQLite aislada en memoria con claves foráneas activas",
     "application": "PMIS local React + Node + SQLite",
-    "source_sha256": "2285bade1f7e620bea0d06392448c28d7cbbc1e7d59a34f40955c11e0c385e48",
+    "source_sha256": "ea340745b8991052a283cd2a2e047ed288cb431987f2cf690903bac7b7766596",
     "http": "Peticiones HTTP a servidor efímero local; sin mocks"
   },
   "total": 28,
-  "passed": 26,
-  "failed": 2,
+  "passed": 28,
+  "failed": 0,
   "results": [
     {
       "id": "CP-04",
@@ -38,7 +38,7 @@
         "contents": 1
       },
       "status": "Aprobada",
-      "duration_ms": 20
+      "duration_ms": 18
     },
     {
       "id": "CP-05",
@@ -47,7 +47,7 @@
       "path": "/api/pmis/contents",
       "request": {
         "title": "Publicación de prueba",
-        "campaign_id": "4438c5a1-fcfc-4282-a573-f22bc972311b",
+        "campaign_id": "fdb4affa-a301-4c17-8d31-44bcd3ed8ae9",
         "date": "2026-11-10",
         "channel": "Instagram"
       },
@@ -306,7 +306,7 @@
         "contents": 1
       },
       "status": "Aprobada",
-      "duration_ms": 2
+      "duration_ms": 1
     },
     {
       "id": "N-09",
@@ -691,9 +691,9 @@
       },
       "auth": "Sesión de prueba enviada",
       "expected": 400,
-      "obtained": 201,
+      "obtained": 400,
       "response": {
-        "id": "9e0e31da-8c23-4f30-84d6-75f0288b9a38"
+        "error": "Revisa las fechas y el presupuesto."
       },
       "before": {
         "users": 2,
@@ -702,10 +702,10 @@
       },
       "after": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
-      "status": "Fallida",
+      "status": "Aprobada",
       "duration_ms": 1
     },
     {
@@ -727,12 +727,12 @@
       },
       "before": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "after": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "status": "Aprobada",
@@ -745,7 +745,7 @@
       "path": "/api/pmis/contents",
       "request": {
         "title": "",
-        "campaign_id": "4438c5a1-fcfc-4282-a573-f22bc972311b",
+        "campaign_id": "fdb4affa-a301-4c17-8d31-44bcd3ed8ae9",
         "date": "2026-11-11",
         "channel": "Instagram"
       },
@@ -757,12 +757,12 @@
       },
       "before": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "after": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "status": "Aprobada",
@@ -772,7 +772,7 @@
       "id": "N-24",
       "title": "Contenido con estado fuera del catálogo",
       "method": "PUT",
-      "path": "/api/pmis/contents/7ded1c0a-0d50-463d-b3b6-b0414d8454cd",
+      "path": "/api/pmis/contents/b385eb5b-7468-4d44-8915-e35151da6883",
       "request": {
         "status": "Estado inexistente"
       },
@@ -784,12 +784,12 @@
       },
       "before": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "after": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "status": "Aprobada",
@@ -802,27 +802,27 @@
       "path": "/api/pmis/contents",
       "request": {
         "title": "Publicación de prueba",
-        "campaign_id": "4438c5a1-fcfc-4282-a573-f22bc972311b",
+        "campaign_id": "fdb4affa-a301-4c17-8d31-44bcd3ed8ae9",
         "date": "2026-02-30",
         "channel": "Instagram"
       },
       "auth": "Sesión de prueba enviada",
       "expected": 400,
-      "obtained": 201,
+      "obtained": 400,
       "response": {
-        "ok": true
+        "error": "Selecciona una fecha de publicación válida."
       },
       "before": {
         "users": 2,
-        "campaigns": 2,
+        "campaigns": 1,
         "contents": 1
       },
       "after": {
         "users": 2,
-        "campaigns": 2,
-        "contents": 2
+        "campaigns": 1,
+        "contents": 1
       },
-      "status": "Fallida",
+      "status": "Aprobada",
       "duration_ms": 1
     }
   ]

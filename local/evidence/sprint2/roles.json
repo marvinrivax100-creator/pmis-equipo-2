@@ -1,0 +1,133 @@
+{
+  "executed_at": "2026-11-02T02:17:34.866Z",
+  "method": "Peticiones Request/Response al servicio y SQLite en memoria",
+  "total": 14,
+  "passed": 14,
+  "results": [
+    {
+      "id": "R-01",
+      "title": "Crear rol personalizado y persistir permisos",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 201
+      }
+    },
+    {
+      "id": "R-02",
+      "title": "Rechazar rol duplicado sin distinguir mayúsculas",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 409
+      }
+    },
+    {
+      "id": "R-03",
+      "title": "Rechazar nombre de rol vacío",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 400
+      }
+    },
+    {
+      "id": "R-04",
+      "title": "Rechazar permiso inexistente",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 400
+      }
+    },
+    {
+      "id": "R-05",
+      "title": "Asignar rol personalizado e iniciar sesión",
+      "status": "Aprobada",
+      "evidence": {
+        "registro": 201,
+        "login": 200,
+        "role": "Coordinación de campañas"
+      }
+    },
+    {
+      "id": "R-06",
+      "title": "Guardar campaña con permiso personalizado",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 201
+      }
+    },
+    {
+      "id": "R-07",
+      "title": "Restringir usuarios y roles sin permiso",
+      "status": "Aprobada",
+      "evidence": {
+        "users": 403,
+        "roles": 403
+      }
+    },
+    {
+      "id": "R-08",
+      "title": "Renombrar rol conservando usuarios y sesiones",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 200,
+        "role": "Coordinación editorial"
+      }
+    },
+    {
+      "id": "R-09",
+      "title": "Revocar permiso de una sesión existente",
+      "status": "Aprobada",
+      "evidence": {
+        "edicion": 200,
+        "operacion": 403
+      }
+    },
+    {
+      "id": "R-10",
+      "title": "Proteger roles predefinidos del sistema",
+      "status": "Aprobada",
+      "evidence": {
+        "edicion": 400,
+        "eliminacion": 400
+      }
+    },
+    {
+      "id": "R-11",
+      "title": "Impedir eliminar rol asignado a usuarios",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 409
+      }
+    },
+    {
+      "id": "R-12",
+      "title": "Eliminar rol personalizado sin asignaciones",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 200
+      }
+    },
+    {
+      "id": "R-13",
+      "title": "Exigir sesión para consultar roles",
+      "status": "Aprobada",
+      "evidence": {
+        "http": 401
+      }
+    },
+    {
+      "id": "F-01",
+      "title": "Validar meses, días y años bisiestos",
+      "status": "Aprobada",
+      "evidence": {
+        "2024-02-29": true,
+        "2000-02-29": true,
+        "1900-02-29": false,
+        "2026-02-30": false,
+        "2026-04-31": false,
+        "2026-13-01": false,
+        "2026-00-01": false,
+        "2026-11-01": true
+      }
+    }
+  ]
+}

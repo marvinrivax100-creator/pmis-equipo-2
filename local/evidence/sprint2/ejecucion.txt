@@ -21,9 +21,9 @@ Aprobada N-17 HTTP 400 Campaña con fechas invertidas
 Aprobada N-18 HTTP 400 Campaña con presupuesto negativo
 Aprobada N-19 HTTP 400 Campaña con nombre vacío
 Aprobada N-20 HTTP 400 Campaña con formato de fecha inválido
-Fallida N-21 HTTP 201 Campaña con fecha inexistente en el calendario
+Aprobada N-21 HTTP 400 Campaña con fecha inexistente en el calendario
 Aprobada N-22 HTTP 400 Contenido con campaña inexistente
 Aprobada N-23 HTTP 400 Contenido con título vacío
 Aprobada N-24 HTTP 400 Contenido con estado fuera del catálogo
-Fallida N-25 HTTP 201 Contenido con fecha inexistente en el calendario
-{"total":28,"passed":26,"failed":2}
+Aprobada N-25 HTTP 400 Contenido con fecha inexistente en el calendario
+{"total":28,"passed":28,"failed":0}
