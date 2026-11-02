@@ -1,0 +1,29 @@
+ID,Escenario,Esperado HTTP,Obtenido HTTP,Estado
+CP-04,Contraseña incorrecta,401,401,Aprobada
+CP-05,Contenido duplicado en la misma campaña y fecha,400,400,Aprobada
+CP-06,Operación administrativa con rol Analista,403,403,Aprobada
+N-01,Acceso con correo vacío,400,400,Aprobada
+N-02,Acceso con contraseña vacía,400,400,Aprobada
+N-03,Acceso con correo no registrado,401,401,Aprobada
+N-04,Consultar datos sin sesión,401,401,Aprobada
+N-05,Consultar datos con sesión inexistente,401,401,Aprobada
+N-06,Inicio de sesión de usuario desactivado,401,401,Aprobada
+N-07,Reutilizar sesión de usuario desactivado,401,401,Aprobada
+N-08,Reutilizar sesión cerrada,401,401,Aprobada
+N-09,Registrar usuario sin nombre,400,400,Aprobada
+N-10,Registrar usuario con contraseña vacía,400,400,Aprobada
+N-11,Registrar usuario con contraseña corta,400,400,Aprobada
+N-12,Registrar usuario con correo inválido,400,400,Aprobada
+N-13,Asignar un rol fuera del catálogo,400,400,Aprobada
+N-14,Registrar un correo duplicado,400,400,Aprobada
+N-15,Desactivar la propia cuenta administradora,400,400,Aprobada
+N-16,Campaña con cliente inexistente,400,400,Aprobada
+N-17,Campaña con fechas invertidas,400,400,Aprobada
+N-18,Campaña con presupuesto negativo,400,400,Aprobada
+N-19,Campaña con nombre vacío,400,400,Aprobada
+N-20,Campaña con formato de fecha inválido,400,400,Aprobada
+N-21,Campaña con fecha inexistente en el calendario,400,201,Fallida
+N-22,Contenido con campaña inexistente,400,400,Aprobada
+N-23,Contenido con título vacío,400,400,Aprobada
+N-24,Contenido con estado fuera del catálogo,400,400,Aprobada
+N-25,Contenido con fecha inexistente en el calendario,400,201,Fallida
