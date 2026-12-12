@@ -1,9 +1,10 @@
-const cookieSecure=process.env.COOKIE_SECURE==='true'?' Secure;':'';
+export const demoEmail='admin@pmis.test';
 const permissionKeys=['clientes','campanas','contenidos','aprobar','usuarios'];
 export function validDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const [y,m,d]=value.split('-').map(Number);const leap=y%4===0&&(y%100!==0||y%400===0);return y>=1&&m>=1&&m<=12&&d>=1&&d<=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][m-1];}
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 export async function hash(p,s=crypto.randomUUID()){let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);return s+':'+hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(s),iterations:100000,hash:'SHA-256'},key,256));}
-export function service(db){
+export function service(db,{allowDemo=true,secureCookie=process.env.COOKIE_SECURE==='true'}={}){
+ const cookieSecure=secureCookie?' Secure;':'';
  const q=(sql,...args)=>db.prepare(sql).bind(...args),all=async(sql,...args)=>(await q(sql,...args).all()).results;
  const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
  const log=(action,actor)=>q('INSERT INTO audit VALUES(?,?,?,?)',crypto.randomUUID(),action,actor,new Date().toISOString()).run();
@@ -12,21 +13,23 @@ export function service(db){
  const url=new URL(req.url),parts=url.pathname.split('/').filter(Boolean).slice(2),route=parts[0]||'state',id=parts[1]?decodeURIComponent(parts[1]):undefined,method=req.method;
  const d=method==='POST'||method==='PUT'?await req.json():{};
  const out=(v,status=200,headers={})=>Response.json(v,{status,headers});
+ if(!['GET','HEAD'].includes(method)&&req.headers.get('origin')&&req.headers.get('origin')!==url.origin)fail('Origen no permitido.',403);
+ if(route==='config'&&method==='GET')return out({allowDemo});
  if(route==='bootstrap'&&method==='POST'){
+  if(!allowDemo)fail('La cuenta de demostración está deshabilitada.',404);
   if(await q('SELECT id FROM users LIMIT 1').first())return out({ok:true});
-  await db.batch([q('INSERT INTO users VALUES(?,?,?,?,?,1)','admin','Administrador PMIS','admin@pmis.test',await hash('Pmis2026!'),'Administrador'),q('INSERT INTO clients VALUES(?,?,?,?)','client-demo','Estudio Aurora','hola@aurora.test','Diseño y comunicación')]);return out({ok:true});
+  await db.batch([q('INSERT INTO users VALUES(?,?,?,?,?,1)','admin','Administrador PMIS',demoEmail,await hash('Pmis2026!'),'Administrador'),q('INSERT INTO clients VALUES(?,?,?,?)','client-demo','Estudio Aurora','hola@aurora.test','Diseño y comunicación')]);return out({ok:true});
  }
  if(route==='login'&&method==='POST'){
   required(d,['email','password']);const user=await q('SELECT * FROM users WHERE email=? AND active=1',d.email.toLowerCase().trim()).first();
-  if(!user||await hash(d.password,user.password.split(':')[0])!==user.password)fail('Correo o contraseña incorrectos.',401);
+  if(!user||(!allowDemo&&user.email===demoEmail)||await hash(d.password,user.password.split(':')[0])!==user.password)fail('Correo o contraseña incorrectos.',401);
   const token=crypto.randomUUID()+crypto.randomUUID();await q('INSERT INTO sessions VALUES(?,?,?)',token,user.id,Date.now()+8*3600000).run();
   return out({user:{id:user.id,name:user.name,email:user.email,role:user.role}},200,{'Set-Cookie':`pmis_session=${token}; HttpOnly;${cookieSecure} SameSite=Strict; Path=/; Max-Age=28800`});
  }
  const token=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('pmis_session='))?.slice(13);
  const user=token?await q('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=? AND s.expires>? AND u.active=1',token,Date.now()).first():null;
- if(!user)fail('Inicia sesión para continuar.',401);
+ if(!user||(!allowDemo&&user.email===demoEmail))fail('Inicia sesión para continuar.',401);
  const roleRows=await all('SELECT * FROM roles ORDER BY system DESC,name');const roleRowsParsed=roleRows.map(r=>({...r,permissions:JSON.parse(r.permissions)}));const assigned=roleRowsParsed.find(r=>r.name===user.role);if(!assigned)fail('Tu rol no está disponible.',401);user.permissions=assigned.permissions;const allowed=p=>user.permissions.includes(p);const roles=roleRows.map(r=>r.name);
- if(method!=='GET'&&req.headers.get('origin')&&req.headers.get('origin')!==url.origin)fail('Origen no permitido.',403);
  if(route==='logout'){await q('DELETE FROM sessions WHERE token=?',token).run();return out({ok:true},200,{'Set-Cookie':`pmis_session=; HttpOnly;${cookieSecure} SameSite=Strict; Path=/; Max-Age=0`});}
  if(route==='state')return out({user,clients:await all('SELECT * FROM clients ORDER BY name'),campaigns:await all('SELECT c.*,cl.name AS client FROM campaigns c JOIN clients cl ON cl.id=c.client_id ORDER BY c.created DESC'),contents:await all('SELECT co.*,c.name AS campaign FROM contents co JOIN campaigns c ON c.id=co.campaign_id ORDER BY co.date'),users:allowed('usuarios')?await all('SELECT id,name,email,role,active FROM users ORDER BY name'):[],audit:await all('SELECT * FROM audit ORDER BY created DESC LIMIT 8'),roles,roleDefinitions:roleRowsParsed});
  if(route==='roles'){

@@ -7,7 +7,7 @@ COPY src ./src
 RUN npm run build
 FROM node:24-bookworm-slim
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000 DATA_DIR=/app/data COOKIE_SECURE=false
+ENV NODE_ENV=production PORT=3000 DATA_DIR=/app/data HOST=0.0.0.0
 COPY --from=build /app/dist ./dist
 COPY server.mjs db.mjs ./
 COPY lib ./lib

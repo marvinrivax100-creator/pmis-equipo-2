@@ -1,6 +1,9 @@
 services:
   pmis:
     build: .
+    environment:
+      PMIS_PUBLIC_ORIGIN: ${PMIS_PUBLIC_ORIGIN:-}
+      PMIS_DEMO: ${PMIS_DEMO:-true}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
