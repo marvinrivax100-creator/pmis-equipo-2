@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Api, Campaign, Option } from './Creative';
 import { calendarDay, offsetDay } from './dates';
+import ReportPdfPreview from './ReportPdfPreview';
 
 type CampaignRow = {
   id: string; name: string; client: string; status: string; start: string; end: string;
@@ -179,6 +180,8 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [history, setHistory] = useState<ReportSummary[]>([]);
   const [report, setReport] = useState<Report>();
+  const [showPdf, setShowPdf] = useState(false);
+  const [opening, setOpening] = useState('');
   const [reportNotice, setReportNotice] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -187,6 +190,7 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
   const [busy, setBusy] = useState(false);
   const reportHeading = useRef<HTMLHeadingElement>(null);
   const isReport = mode === 'reports';
+  const pdfUrl = report ? '/api/pmis/reportes/' + encodeURIComponent(report.id) + '/pdf' : '';
   useEffect(() => {
     const request = isReport ? api('reportes').then(setHistory) : api('indicadores').then(setSnapshot);
     request.catch(error => setError(error.message));
@@ -204,9 +208,21 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
 
   function showGenerated(result: Report) {
     setExportError('');
+    setShowPdf(false);
     setReportNotice(result.alreadyGenerated ? 'La programación ya tiene un reporte guardado para hoy.' : 'Reporte generado y guardado en el historial.');
     setReport(result);
     setHistory(items => [result, ...items.filter(item => item.id !== result.id)]);
+  }
+
+  async function openReport(id: string) {
+    setOpening(id);
+    setError('');
+    setExportError('');
+    setReportNotice('');
+    setShowPdf(false);
+    try { setReport(await api('reportes/' + encodeURIComponent(id))); }
+    catch (error) { setError((error as Error).message); }
+    finally { setOpening(''); }
   }
 
   const today = calendarDay();
@@ -236,7 +252,11 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
 
   return <>
     <section className="panel module-panel">
-      <h3>{isReport ? 'Nuevo reporte' : 'Filtros de indicadores'}</h3>
+      <div className="module-heading">
+        <h3>{isReport ? 'Nuevo reporte' : 'Filtros de indicadores'}</h3>
+        {isReport && history.length > 0 && <button className="secondary" disabled={Boolean(opening) || busy}
+          onClick={() => openReport(history[0].id)}>{opening === history[0].id ? 'Abriendo…' : 'Ver último reporte'}</button>}
+      </div>
       <div className="module-actions" aria-label="Periodos rápidos">
         {presets.map(period => <button type="button" className="secondary period-button" key={period.label}
           aria-pressed={from === period.from && to === period.to}
@@ -262,7 +282,8 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
     </section>
     {isReport && report && <section className="panel module-panel">
       <div className="module-heading"><h3 className="report-result-heading" ref={reportHeading} tabIndex={-1}>{report.name}</h3><div className="module-actions">
-        <a className="primary report-download" href={'/api/pmis/reportes/' + encodeURIComponent(report.id) + '/pdf'} download>Descargar PDF</a>
+        <button className="primary" aria-expanded={showPdf} onClick={() => setShowPdf(!showPdf)}>{showPdf ? 'Cerrar vista del PDF' : 'Ver PDF'}</button>
+        <a className="secondary report-download" href={pdfUrl} onClick={() => setShowPdf(true)}>Descargar PDF</a>
         {(['xlsx', 'csv'] as const).map(format => <button key={format} className="secondary"
           onClick={() => {
             setExportError('');
@@ -271,6 +292,10 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
           Exportar {format === 'xlsx' ? 'Excel' : format.toUpperCase()}
         </button>)}
       </div></div>
+      {showPdf && <>
+        <p className="muted">Si el navegador integrado no guarda el archivo, <a href={pdfUrl + '?vista=1'} target="_blank" rel="noopener noreferrer">abre el PDF en otra pestaña</a> y usa la opción de descarga del visor.</p>
+        <ReportPdfPreview key={report.id} url={pdfUrl} />
+      </>}
       {reportNotice && <p className="report-saved" role="status">{reportNotice}</p>}
       {exportError && <p className="error" role="alert">{exportError}</p>}
       <p className="muted">{dateTime.format(new Date(report.created))}{report.snapshot.filters.from && ' · Desde ' + report.snapshot.filters.from}{report.snapshot.filters.to && ' · Hasta ' + report.snapshot.filters.to}</p>
@@ -278,15 +303,12 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
       <Indicators data={report.snapshot} />
     </section>}
     {isReport && <section className="panel module-panel"><h3>Historial de reportes</h3>
-      {history.length ? <ul className="history-list">{history.map(item => <li key={item.id}>
-        <button className="textbutton" onClick={async () => {
-          setError('');
-          setExportError('');
-          setReportNotice('');
-          try { setReport(await api('reportes/' + item.id)); }
-          catch (error) { setError((error as Error).message); }
-        }}>{item.name}</button>
-        <small>{dateTime.format(new Date(item.created))}</small>
+      {history.length ? <ul className="history-list">{history.map(item => <li key={item.id} className="module-heading">
+        <div><strong>{item.name}</strong><small>{dateTime.format(new Date(item.created))}</small></div>
+        <button className="secondary" aria-label={'Ver reporte ' + item.name}
+          disabled={Boolean(opening) || busy} onClick={() => openReport(item.id)}>
+          {opening === item.id ? 'Abriendo…' : 'Ver reporte'}
+        </button>
       </li>)}</ul> : <p className="muted">Todavía no hay reportes guardados.</p>}
     </section>}
     {isReport && canSchedule && <ReportSchedules api={api} clients={clients} campaigns={campaigns} onReport={showGenerated}/>}

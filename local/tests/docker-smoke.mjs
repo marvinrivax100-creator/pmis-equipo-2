@@ -13,6 +13,10 @@ if (mode === 'prepare') {
   assert.equal(pdf.headers.get('content-type'), 'application/pdf');
   assert.match(pdf.headers.get('content-disposition'), /^attachment; filename="pruebas-esit-[a-f0-9]{8}\.pdf"$/);
   assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  const preview = await fetch(path + '?vista=1', { headers: { cookie } });
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get('content-disposition'), /^inline; filename="pruebas-esit-/);
+  assert.equal(Buffer.from(await preview.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
   evidence.pdf = true;
 }
 writeFileSync('evidence/sprint2/docker-'+mode+'.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence));

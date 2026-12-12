@@ -3,7 +3,7 @@ const dateTime = new Intl.DateTimeFormat('es-SV', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/El_Salvador',
 });
 
-export async function reportPdf(report) {
+export async function reportPdf(report, { inline = false } = {}) {
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF();
   const { filters, campaigns, totals } = report.snapshot;
@@ -67,7 +67,7 @@ export async function reportPdf(report) {
   const suffix = report.id.slice(0, 8).replace(/[^a-z0-9]/gi, '');
   return new Response(file, { headers: {
     'Content-Type': 'application/pdf',
-    'Content-Disposition': `attachment; filename="pruebas-esit-${suffix}.pdf"`,
+    'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="pruebas-esit-${suffix}.pdf"`,
     'Content-Length': String(file.length),
   } });
 }

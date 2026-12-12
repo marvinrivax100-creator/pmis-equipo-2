@@ -41,6 +41,9 @@
 .dashboard-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; }
 .report-result-heading { scroll-margin-top: 16px; }
 .report-download { display: inline-flex; align-items: center; text-decoration: none; }
+.pdf-preview { background: #eef1ef; border-radius: 8px; padding: 12px; margin: 12px 0; scroll-margin-top: 16px; }
+.pdf-sheet { display: block; width: min(100%, 740px); height: auto; margin: 0 auto; background: white; box-shadow: 0 2px 8px #24332b20; }
+.pdf-sheet[hidden] { display: none; }
 .period-button[aria-pressed='true'] { color: #255b49; background: #eaf4ee; border-color: #95b8a3; }
 .deadline-list .badge { margin-top: 5px; }
 .deadline-list .deadline-overdue { color: #842820; background: #fde9e7; }

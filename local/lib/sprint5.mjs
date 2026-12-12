@@ -133,7 +133,7 @@ export async function handleSprint5({ route, id, action, method, d, url, user, a
     const report = await q('SELECT * FROM reports WHERE id=?', id).first();
     if (!report) fail('Reporte no encontrado.', 404);
     const saved = { ...report, snapshot: JSON.parse(report.snapshot) };
-    if (action === 'pdf') return reportPdf(saved);
+    if (action === 'pdf') return reportPdf(saved, { inline: url.searchParams.get('vista') === '1' });
     if (action) fail('Operación no disponible.', 404);
     return out(saved);
   }
