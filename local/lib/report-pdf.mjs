@@ -153,18 +153,25 @@ export async function reportPdf(report, { inline = false } = {}) {
     tableHeader();
   }
 
-  function campaignRow(campaign, index) {
+  function campaignLines(campaign) {
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(10);
     const names = pdf.splitTextToSize(campaign.name, 63);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     const clientLines = pdf.splitTextToSize(campaign.client, 63);
-    const lines = [
+    return [
       ...names.map(value => ({ value, bold: true, size: 10, color: palette.ink })),
       ...clientLines.map(value => ({ value, bold: false, size: 8.5, color: palette.muted })),
     ];
-    const fullHeight = Math.max(17, lines.length * lineHeight + 7);
+  }
+
+  function rowHeight(lineCount) {
+    return Math.max(17, lineCount * lineHeight + 7);
+  }
+
+  function campaignRow(campaign, index, lines) {
+    const fullHeight = rowHeight(lines.length);
     if (fullHeight <= bottom - continuedTableTop && y + fullHeight > bottom) tablePage();
 
     let offset = 0;
@@ -172,8 +179,8 @@ export async function reportPdf(report, { inline = false } = {}) {
       if (y + 17 > bottom) tablePage();
       const capacity = Math.floor((bottom - y - 7) / lineHeight);
       const segment = lines.slice(offset, offset + capacity);
-      const rowHeight = Math.max(17, segment.length * lineHeight + 7);
-      box(margin, y, width, rowHeight, index % 2 ? palette.white : palette.surface);
+      const height = rowHeight(segment.length);
+      box(margin, y, width, height, index % 2 ? palette.white : palette.surface);
       segment.forEach((line, i) => text(line.value, 20, y + 6 + i * lineHeight, line.size, line));
       if (offset === 0) {
         text(shortDate(campaign.start), 86, y + 6, 8, { color: palette.muted });
@@ -183,7 +190,7 @@ export async function reportPdf(report, { inline = false } = {}) {
         text(budget, 163, y + 6, fit(budget, 30, 9), { align: 'right', bold: true });
         text(number.format(campaign.approved) + ' / ' + number.format(campaign.pieces), 190, y + 6, 9, { align: 'right', bold: true });
       }
-      y += rowHeight;
+      y += height;
       offset += segment.length;
     }
   }
@@ -195,12 +202,13 @@ export async function reportPdf(report, { inline = false } = {}) {
     heading('Detalle de campañas');
     text('No hay campañas para los filtros seleccionados.', margin, y + 3, 10, { color: palette.muted });
   } else {
-    if (y + 40 > bottom) tablePage();
+    const firstRow = campaignLines(campaigns[0]);
+    if (y + 22 + Math.min(rowHeight(firstRow.length), bottom - continuedTableTop) > bottom) tablePage();
     else {
       heading('Detalle de campañas');
       tableHeader();
     }
-    campaigns.forEach(campaignRow);
+    campaigns.forEach((campaign, index) => campaignRow(campaign, index, index === 0 ? firstRow : campaignLines(campaign)));
   }
 
   const pages = pdf.getNumberOfPages();
