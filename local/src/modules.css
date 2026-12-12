@@ -39,6 +39,10 @@
 .recovery-page > section { width: min(100%, 520px); }
 .recovery-page .module-form { grid-template-columns: 1fr; }
 .dashboard-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; }
+.report-result-heading { scroll-margin-top: 16px; }
+.report-saved, .report-range-note { border-radius: 8px; padding: 9px 12px; }
+.report-saved { background: #eaf4ee; color: #255b49; }
+.report-range-note { background: #fff4d8; color: #664b14; }
 @media (max-width: 575px) {
   .module-panel { padding: 12px; }
   .calendar-grid { gap: 2px; }

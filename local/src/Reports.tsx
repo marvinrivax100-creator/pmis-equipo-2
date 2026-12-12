@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Api, Campaign, Option } from './Creative';
 
@@ -189,8 +189,11 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [history, setHistory] = useState<ReportSummary[]>([]);
   const [report, setReport] = useState<Report>();
+  const [generatedId, setGeneratedId] = useState('');
+  const [exportError, setExportError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const reportHeading = useRef<HTMLHeadingElement>(null);
   const isReport = mode === 'reports';
   useEffect(() => {
     const request = isReport ? api('reportes').then(setHistory) : api('indicadores').then(setSnapshot);
@@ -201,6 +204,12 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
     }
   }, [isReport]);
 
+  useEffect(() => {
+    if (!report) return;
+    reportHeading.current?.focus({ preventScroll: true });
+    reportHeading.current?.scrollIntoView({ block: 'start' });
+  }, [report]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -208,9 +217,11 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
     setError('');
     try {
       if (isReport) {
-        const created = await api('reportes', params);
+        const created: Report = await api('reportes', params);
+        setExportError('');
+        setGeneratedId(created.id);
         setReport(created);
-        setHistory(await api('reportes'));
+        setHistory(items => [created, ...items.filter(item => item.id !== created.id)]);
       } else {
         setSnapshot(await api('indicadores?' + new URLSearchParams(params)));
       }
@@ -220,7 +231,8 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
 
   return <>
     <section className="panel module-panel">
-      <h3>{isReport ? 'Generar reporte' : 'Filtros de indicadores'}</h3>
+      <h3>{isReport ? 'Nuevo reporte' : 'Filtros de indicadores'}</h3>
+      {isReport && <p className="muted">Deja las fechas en blanco para incluir todo el periodo disponible.</p>}
       <form className="module-form" onSubmit={submit}>
         {isReport && <label>Título del reporte<input name="name" maxLength={120} required /></label>}
         <label>Cliente<select name="client_id" value={client} onChange={event => setClient(event.target.value)}>
@@ -234,31 +246,39 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
         <label>Canal<select name="channel"><option value="">Todos los canales</option>
           {['Instagram', 'Facebook', 'TikTok', 'LinkedIn', 'Web'].map(channel => <option key={channel}>{channel}</option>)}
         </select></label>
-        <button className="primary" disabled={busy}>{isReport ? 'Generar reporte' : 'Aplicar filtros'}</button>
+        <button className="primary" disabled={busy}>{isReport ? (busy ? 'Generando…' : 'Generar reporte') : 'Aplicar filtros'}</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
       {snapshot && <Indicators data={snapshot} />}
     </section>
-    {isReport && canSchedule && <ReportSchedules api={api} clients={clients} campaigns={campaigns}/>}
+    {isReport && report && <section className="panel module-panel">
+      <div className="module-heading"><h3 className="report-result-heading" ref={reportHeading} tabIndex={-1}>{report.name}</h3><div className="module-actions">
+        {(['pdf', 'xlsx', 'csv'] as const).map(format => <button key={format} className="secondary"
+          onClick={() => {
+            setExportError('');
+            exportReport(report, format).catch(error => setExportError(error.message));
+          }}>
+          Exportar {format === 'xlsx' ? 'Excel' : format.toUpperCase()}
+        </button>)}
+      </div></div>
+      {report.id === generatedId && <p className="report-saved" role="status">Reporte generado y guardado en el historial.</p>}
+      {exportError && <p className="error" role="alert">{exportError}</p>}
+      <p className="muted">{dateTime.format(new Date(report.created))}{report.snapshot.filters.from && ' · Desde ' + report.snapshot.filters.from}{report.snapshot.filters.to && ' · Hasta ' + report.snapshot.filters.to}</p>
+      {report.snapshot.totals.pieces === 0 && <p className="report-range-note">Los filtros seleccionados no incluyen publicaciones. Amplía el rango de fechas o elige «Todos los canales».</p>}
+      <Indicators data={report.snapshot} />
+    </section>}
     {isReport && <section className="panel module-panel"><h3>Historial de reportes</h3>
       {history.length ? <ul className="history-list">{history.map(item => <li key={item.id}>
         <button className="textbutton" onClick={async () => {
           setError('');
+          setExportError('');
+          setGeneratedId('');
           try { setReport(await api('reportes/' + item.id)); }
           catch (error) { setError((error as Error).message); }
         }}>{item.name}</button>
         <small>{dateTime.format(new Date(item.created))}</small>
       </li>)}</ul> : <p className="muted">Todavía no hay reportes guardados.</p>}
     </section>}
-    {isReport && report && <section className="panel module-panel">
-      <div className="module-heading"><h3>{report.name}</h3><div className="module-actions">
-        {(['pdf', 'xlsx', 'csv'] as const).map(format => <button key={format} className="secondary"
-          onClick={() => exportReport(report, format).catch(error => setError(error.message))}>
-          Exportar {format === 'xlsx' ? 'Excel' : format.toUpperCase()}
-        </button>)}
-      </div></div>
-      <p className="muted">{dateTime.format(new Date(report.created))}{report.snapshot.filters.from && ' · Desde ' + report.snapshot.filters.from}{report.snapshot.filters.to && ' · Hasta ' + report.snapshot.filters.to}</p>
-      <Indicators data={report.snapshot} />
-    </section>}
+    {isReport && canSchedule && <ReportSchedules api={api} clients={clients} campaigns={campaigns}/>}
   </>;
 }
