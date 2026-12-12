@@ -1,4 +1,5 @@
 import {buildSnapshot,handleSchedule} from './reports.mjs';
+import {reportPdf} from './report-pdf.mjs';
 
 function text(value, label, max, fail) {
   const result = typeof value === 'string' ? value.trim() : '';
@@ -6,7 +7,7 @@ function text(value, label, max, fail) {
   return result;
 }
 
-export async function handleSprint5({ route, id, method, d, url, user, allowed, q, all, db, fail, out, validDate }) {
+export async function handleSprint5({ route, id, action, method, d, url, user, allowed, q, all, db, fail, out, validDate }) {
   const routes = ['briefs', 'revisiones', 'asignaciones', 'indicadores', 'reportes', 'programaciones'];
   if (!routes.includes(route)) return;
   if (route === 'programaciones') return handleSchedule({id,method,d,q,all,allowed,validDate,fail,out});
@@ -110,13 +111,18 @@ export async function handleSprint5({ route, id, method, d, url, user, allowed, 
     if (from && !validDate(from) || to && !validDate(to) || from && to && from > to) {
       fail('Selecciona un intervalo de fechas válido.');
     }
-    if (campaign_id && !await q('SELECT id FROM campaigns WHERE id=? AND (? = \'\' OR client_id=?)',
-      campaign_id, client_id, client_id).first()) fail('La campaña no corresponde al cliente.');
-    if (client_id && !await q('SELECT id FROM clients WHERE id=?', client_id).first()) fail('Cliente inválido.');
+    const campaign = campaign_id && await q('SELECT name FROM campaigns WHERE id=? AND (? = \'\' OR client_id=?)',
+      campaign_id, client_id, client_id).first();
+    if (campaign_id && !campaign) fail('La campaña no corresponde al cliente.');
+    const client = client_id && await q('SELECT name FROM clients WHERE id=?', client_id).first();
+    if (client_id && !client) fail('Cliente inválido.');
     if (typeof channel !== 'string' || channel.length > 60) fail('Canal inválido.');
     const snapshot = await buildSnapshot(all, {client_id,campaign_id,from,to,channel});
     if (route === 'indicadores') return out(snapshot);
-    const name = text(d.name, 'El título', 120, fail);
+    const context = campaign?.name || client?.name;
+    const automaticName = context ? 'Reporte de ' + context : 'Resumen de campañas';
+    const name = d.name === undefined || d.name === '' || typeof d.name === 'string' && !d.name.trim()
+      ? automaticName.slice(0, 120) : text(d.name, 'El título', 120, fail);
     const reportId = crypto.randomUUID();
     await q('INSERT INTO reports VALUES(?,?,?,?)', reportId, name, now, JSON.stringify(snapshot)).run();
     return out({ id: reportId, name, created: now, snapshot }, 201);
@@ -126,7 +132,10 @@ export async function handleSprint5({ route, id, method, d, url, user, allowed, 
     if (!id) return out(await all('SELECT id,name,created FROM reports ORDER BY created DESC'));
     const report = await q('SELECT * FROM reports WHERE id=?', id).first();
     if (!report) fail('Reporte no encontrado.', 404);
-    return out({ ...report, snapshot: JSON.parse(report.snapshot) });
+    const saved = { ...report, snapshot: JSON.parse(report.snapshot) };
+    if (action === 'pdf') return reportPdf(saved);
+    if (action) fail('Operación no disponible.', 404);
+    return out(saved);
   }
   fail('Operación no disponible.', 404);
 }

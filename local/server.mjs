@@ -101,7 +101,7 @@ if (process.argv[2] === '--init-admin') {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
         });
-        res.end(await response.text());
+        res.end(Buffer.from(await response.arrayBuffer()));
         return;
       }
       const target = resolve(dist, '.' + decodeURIComponent(url.pathname));

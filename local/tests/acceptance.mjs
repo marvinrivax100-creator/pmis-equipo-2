@@ -127,6 +127,17 @@ try {
   await test('programaciones/' + recurring.id, 200, { cookie: analyst.cookie, method: 'DELETE' });
   assert.equal((await test('reportes', 200, { cookie: analyst.cookie })).data.length, 2);
 
+  const { data: quick } = await test('reportes', 201, { cookie: analyst.cookie, body: { campaign_id: project.id } });
+  assert.equal(quick.name, 'Reporte de Lanzamiento');
+  const { data: next } = await test('programaciones', 201, { cookie: analyst.cookie, body: schedule });
+  const run = { cookie: analyst.cookie, body: { action: 'run' } };
+  const { data: firstRun } = await test('programaciones/' + next.id, 201, run);
+  const { data: repeated } = await test('programaciones/' + next.id, 200, run);
+  assert.equal(repeated.id, firstRun.id);
+  assert.equal(repeated.alreadyGenerated, true);
+  assert.equal((await test('programaciones', 200, { cookie: analyst.cookie })).data[0].next_day, scheduleDate);
+  await test('programaciones/' + next.id, 200, { cookie: analyst.cookie, method: 'DELETE' });
+
   await test('reset-request', 202, { body: { email: 'desconocida@example.test' } });
   await test('reset-request', 202, { body: { email: creative.email } });
   assert((await test('state', 200, { cookie: admin })).data.users.find(account => account.id === creative.id).recovery_requested);

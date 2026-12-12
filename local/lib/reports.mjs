@@ -70,6 +70,13 @@ export async function buildSnapshot(all, { client_id = '', campaign_id = '', fro
   };
 }
 
+async function scheduledSnapshot(all, schedule, day, anchor) {
+  return buildSnapshot(all, {
+    client_id: schedule.client_id || '', campaign_id: schedule.campaign_id || '',
+    from: shiftOccurrence(day, schedule.frequency, anchor, -1), to: dayBefore(day),
+  });
+}
+
 export async function handleSchedule({ id, method, d, q, all, allowed, validDate, fail, out }) {
   if (!allowed('programar')) fail('No tienes permiso para programar reportes.', 403);
   if (method === 'GET') return out(await all(`SELECT s.*,c.name AS client,p.name AS campaign
@@ -81,6 +88,22 @@ export async function handleSchedule({ id, method, d, q, all, allowed, validDate
     return out({ ok: true });
   }
   if (method !== 'POST') fail('Operación no disponible.', 404);
+  if (id && d.action === 'run') {
+    const schedule = await q('SELECT * FROM report_schedules WHERE id=?', id).first();
+    if (!schedule) fail('Programación no encontrada.', 404);
+    const now = new Date();
+    const today = dayInReportZone(now);
+    const reportId = id + ':' + today;
+    const anchor = Number((today === schedule.next_day ? schedule.first_day : today).slice(8));
+    const snapshot = await scheduledSnapshot(all, schedule, today, anchor);
+    const written = await q(`INSERT OR IGNORE INTO reports
+      SELECT ?,?,?,? FROM report_schedules WHERE id=?`,
+    reportId, schedule.name + ' · ' + today, now.toISOString(), JSON.stringify(snapshot), id).run();
+    const saved = await q('SELECT * FROM reports WHERE id=?', reportId).first();
+    if (!saved) fail('Programación no encontrada.', 404);
+    return out({ ...saved, snapshot: JSON.parse(saved.snapshot), alreadyGenerated: !written.changes }, written.changes ? 201 : 200);
+  }
+  if (id) fail('Operación no disponible.', 404);
   const name = typeof d.name === 'string' ? d.name.trim() : '';
   const first = d.first_day;
   if (!name || name.length > 120 || !validDate(first) || first < dayInReportZone(new Date()) ||
@@ -104,11 +127,7 @@ export async function generateDueReports(db, now = new Date()) {
   for (const schedule of pending) {
     const day = schedule.next_day;
     const anchor = Number(schedule.first_day.slice(8));
-    const filters = {
-      client_id: schedule.client_id || '', campaign_id: schedule.campaign_id || '',
-      from: shiftOccurrence(day, schedule.frequency, anchor, -1), to: dayBefore(day),
-    };
-    const snapshot = await buildSnapshot(all, filters);
+    const snapshot = await scheduledSnapshot(all, schedule, day, anchor);
     await db.batch([
       q(`INSERT OR IGNORE INTO reports
          SELECT ?,?,?,? FROM report_schedules WHERE id=? AND next_day=?`,

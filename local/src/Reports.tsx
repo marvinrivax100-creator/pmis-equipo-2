@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Api, Campaign, Option } from './Creative';
+import { calendarDay, offsetDay } from './dates';
 
 type CampaignRow = {
   id: string; name: string; client: string; status: string; start: string; end: string;
@@ -14,7 +15,7 @@ type Snapshot = {
   totals: { campaigns: number; budget: number; pieces: number; approved: number };
 };
 type ReportSummary = { id: string; name: string; created: string };
-type Report = ReportSummary & { snapshot: Snapshot };
+type Report = ReportSummary & { snapshot: Snapshot; alreadyGenerated?: boolean };
 const money = new Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD' });
 const dateTime = new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium', timeStyle: 'short' });
 const columns = ['Campaña', 'Cliente', 'Inicio', 'Fin', 'Estado', 'Presupuesto (USD)', 'Piezas', 'Aprobadas'];
@@ -28,7 +29,7 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function exportReport(report: Report, format: 'csv' | 'xlsx' | 'pdf') {
+async function exportReport(report: Report, format: 'csv' | 'xlsx') {
   const { campaigns, totals } = report.snapshot;
   const rows = campaigns.map(c => [c.name, c.client, c.start, c.end, c.status, c.budget, c.pieces, c.approved]);
   const filename = 'pruebas-esit-' + report.id.slice(0, 8);
@@ -40,38 +41,16 @@ async function exportReport(report: Report, format: 'csv' | 'xlsx' | 'pdf') {
     download(new Blob(['\uFEFF', escaped], { type: 'text/csv;charset=utf-8' }), filename + '.csv');
     return;
   }
-  if (format === 'xlsx') {
-    const { default: ExcelJS } = await import('exceljs');
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Campañas');
-    sheet.addRow([report.name, dateTime.format(new Date(report.created))]);
-    sheet.addRow(['Total', totals.campaigns, 'Presupuesto', totals.budget, 'Piezas', totals.pieces, 'Aprobadas', totals.approved]);
-    sheet.addRow(columns).font = { bold: true };
-    sheet.addRows(rows);
-    sheet.columns.forEach(column => { column.width = 22; });
-    const bytes = await workbook.xlsx.writeBuffer();
-    download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename + '.xlsx');
-    return;
-  }
-  const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF();
-  let y = 21;
-  pdf.setFontSize(16);
-  const title = pdf.splitTextToSize(report.name, 178);
-  pdf.text(title, 16, y);
-  y += 7 + title.length * 7;
-  pdf.setFontSize(10);
-  pdf.text(dateTime.format(new Date(report.created)), 16, y);
-  y += 7;
-  pdf.text(`Campañas: ${totals.campaigns} | Presupuesto: ${money.format(totals.budget)} | Piezas: ${totals.pieces} | Aprobadas: ${totals.approved}`, 16, y);
-  y += 11;
-  for (const campaign of campaigns) {
-    const lines = pdf.splitTextToSize(`${campaign.name} · ${campaign.client}\n${campaign.start} a ${campaign.end} · ${campaign.status} · ${money.format(campaign.budget)} · ${campaign.approved}/${campaign.pieces} aprobadas`, 178);
-    if (y + lines.length * 5 > 280) { pdf.addPage(); y = 21; }
-    pdf.text(lines, 16, y);
-    y += 5 + lines.length * 5;
-  }
-  pdf.save(filename + '.pdf');
+  const { default: ExcelJS } = await import('exceljs');
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Campañas');
+  sheet.addRow([report.name, dateTime.format(new Date(report.created))]);
+  sheet.addRow(['Total', totals.campaigns, 'Presupuesto', totals.budget, 'Piezas', totals.pieces, 'Aprobadas', totals.approved]);
+  sheet.addRow(columns).font = { bold: true };
+  sheet.addRows(rows);
+  sheet.columns.forEach(column => { column.width = 22; });
+  const bytes = await workbook.xlsx.writeBuffer();
+  download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename + '.xlsx');
 }
 
 function Indicators({ data }: { data: Snapshot }) {
@@ -117,9 +96,9 @@ function Indicators({ data }: { data: Snapshot }) {
 
 type Schedule = { id: string; name: string; frequency: string; next_day: string; client?: string; campaign?: string };
 const frequencies = { daily: 'Diaria', weekly: 'Semanal', monthly: 'Mensual' };
-const localDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'America/El_Salvador', year: 'numeric', month: '2-digit', day: '2-digit' });
-
-function ReportSchedules({ api, clients, campaigns }: { api: Api; clients: Option[]; campaigns: Campaign[] }) {
+function ReportSchedules({ api, clients, campaigns, onReport }: {
+  api: Api; clients: Option[]; campaigns: Campaign[]; onReport: (report: Report) => void;
+}) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [client, setClient] = useState('');
   const [error, setError] = useState('');
@@ -156,6 +135,14 @@ function ReportSchedules({ api, clients, campaigns }: { api: Api; clients: Optio
     finally { setBusy(false); }
   }
 
+  async function run(id: string) {
+    setBusy(true);
+    setError('');
+    try { onReport(await api('programaciones/' + id, { action: 'run' })); }
+    catch (error) { setError((error as Error).message); }
+    finally { setBusy(false); }
+  }
+
   return <section className="panel module-panel">
     <h3>Reportes periódicos</h3>
     <p className="muted">El sistema guarda el reporte del periodo anterior en el historial. Las fechas usan la hora de El Salvador.</p>
@@ -164,7 +151,7 @@ function ReportSchedules({ api, clients, campaigns }: { api: Api; clients: Optio
       <label>Frecuencia<select name="frequency" defaultValue="weekly">
         {Object.entries(frequencies).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
-      <label>Primer día de generación<input type="date" min={localDay.format(new Date())} name="first_day" required /></label>
+      <label>Primer día de generación<input type="date" min={calendarDay()} name="first_day" required /></label>
       <label>Cliente de la programación<select name="client_id" value={client} onChange={event => setClient(event.target.value)}>
         <option value="">Todos</option>{clients.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
       </select></label>
@@ -177,7 +164,10 @@ function ReportSchedules({ api, clients, campaigns }: { api: Api; clients: Optio
     {schedules.length ? <ul className="history-list">{schedules.map(item => <li className="module-heading" key={item.id}>
       <div><strong>{item.name}</strong><small>{frequencies[item.frequency as keyof typeof frequencies]} · Próximo {item.next_day}
       {item.client && ' · ' + item.client}{item.campaign && ' · ' + item.campaign}</small></div>
-      <button className="secondary" disabled={busy} onClick={() => cancel(item.id)}>Cancelar programación</button>
+      <div className="module-actions">
+        <button className="secondary" disabled={busy} onClick={() => run(item.id)}>Generar ahora</button>
+        <button className="secondary" disabled={busy} onClick={() => cancel(item.id)}>Cancelar programación</button>
+      </div>
     </li>)}</ul> : <p className="muted">No hay reportes programados.</p>}
   </section>;
 }
@@ -189,7 +179,9 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [history, setHistory] = useState<ReportSummary[]>([]);
   const [report, setReport] = useState<Report>();
-  const [generatedId, setGeneratedId] = useState('');
+  const [reportNotice, setReportNotice] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [exportError, setExportError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -210,6 +202,23 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
     reportHeading.current?.scrollIntoView({ block: 'start' });
   }, [report]);
 
+  function showGenerated(result: Report) {
+    setExportError('');
+    setReportNotice(result.alreadyGenerated ? 'La programación ya tiene un reporte guardado para hoy.' : 'Reporte generado y guardado en el historial.');
+    setReport(result);
+    setHistory(items => [result, ...items.filter(item => item.id !== result.id)]);
+  }
+
+  const today = calendarDay();
+  const [year, month] = today.split('-').map(Number);
+  const monthStart = today.slice(0, 7) + '-01';
+  const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+  const presets = [
+    { label: 'Últimos 7 días', from: offsetDay(today, -6), to: today },
+    { label: 'Este mes', from: monthStart, to: monthEnd },
+    { label: 'Todo el periodo', from: '', to: '' },
+  ];
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -217,11 +226,7 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
     setError('');
     try {
       if (isReport) {
-        const created: Report = await api('reportes', params);
-        setExportError('');
-        setGeneratedId(created.id);
-        setReport(created);
-        setHistory(items => [created, ...items.filter(item => item.id !== created.id)]);
+        showGenerated(await api('reportes', params));
       } else {
         setSnapshot(await api('indicadores?' + new URLSearchParams(params)));
       }
@@ -232,17 +237,21 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
   return <>
     <section className="panel module-panel">
       <h3>{isReport ? 'Nuevo reporte' : 'Filtros de indicadores'}</h3>
-      {isReport && <p className="muted">Deja las fechas en blanco para incluir todo el periodo disponible.</p>}
+      <div className="module-actions" aria-label="Periodos rápidos">
+        {presets.map(period => <button type="button" className="secondary period-button" key={period.label}
+          aria-pressed={from === period.from && to === period.to}
+          onClick={() => { setFrom(period.from); setTo(period.to); }}>{period.label}</button>)}
+      </div>
       <form className="module-form" onSubmit={submit}>
-        {isReport && <label>Título del reporte<input name="name" maxLength={120} required /></label>}
+        {isReport && <label>Título del reporte<input name="name" maxLength={120} placeholder="Se completa automáticamente" /></label>}
         <label>Cliente<select name="client_id" value={client} onChange={event => setClient(event.target.value)}>
           <option value="">Todos los clientes</option>{clients.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
         </select></label>
         <label>Campaña<select key={client} name="campaign_id"><option value="">Todas las campañas</option>
           {campaigns.filter(campaign => !client || campaign.client_id === client).map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
         </select></label>
-        <label>Desde<input name="from" type="date" /></label>
-        <label>Hasta<input name="to" type="date" /></label>
+        <label>Desde<input name="from" type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+        <label>Hasta<input name="to" type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
         <label>Canal<select name="channel"><option value="">Todos los canales</option>
           {['Instagram', 'Facebook', 'TikTok', 'LinkedIn', 'Web'].map(channel => <option key={channel}>{channel}</option>)}
         </select></label>
@@ -253,7 +262,8 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
     </section>
     {isReport && report && <section className="panel module-panel">
       <div className="module-heading"><h3 className="report-result-heading" ref={reportHeading} tabIndex={-1}>{report.name}</h3><div className="module-actions">
-        {(['pdf', 'xlsx', 'csv'] as const).map(format => <button key={format} className="secondary"
+        <a className="primary report-download" href={'/api/pmis/reportes/' + encodeURIComponent(report.id) + '/pdf'} download>Descargar PDF</a>
+        {(['xlsx', 'csv'] as const).map(format => <button key={format} className="secondary"
           onClick={() => {
             setExportError('');
             exportReport(report, format).catch(error => setExportError(error.message));
@@ -261,7 +271,7 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
           Exportar {format === 'xlsx' ? 'Excel' : format.toUpperCase()}
         </button>)}
       </div></div>
-      {report.id === generatedId && <p className="report-saved" role="status">Reporte generado y guardado en el historial.</p>}
+      {reportNotice && <p className="report-saved" role="status">{reportNotice}</p>}
       {exportError && <p className="error" role="alert">{exportError}</p>}
       <p className="muted">{dateTime.format(new Date(report.created))}{report.snapshot.filters.from && ' · Desde ' + report.snapshot.filters.from}{report.snapshot.filters.to && ' · Hasta ' + report.snapshot.filters.to}</p>
       {report.snapshot.totals.pieces === 0 && <p className="report-range-note">Los filtros seleccionados no incluyen publicaciones. Amplía el rango de fechas o elige «Todos los canales».</p>}
@@ -272,13 +282,13 @@ export function Reports({ api, clients, campaigns, mode, canSchedule }: {
         <button className="textbutton" onClick={async () => {
           setError('');
           setExportError('');
-          setGeneratedId('');
+          setReportNotice('');
           try { setReport(await api('reportes/' + item.id)); }
           catch (error) { setError((error as Error).message); }
         }}>{item.name}</button>
         <small>{dateTime.format(new Date(item.created))}</small>
       </li>)}</ul> : <p className="muted">Todavía no hay reportes guardados.</p>}
     </section>}
-    {isReport && canSchedule && <ReportSchedules api={api} clients={clients} campaigns={campaigns}/>}
+    {isReport && canSchedule && <ReportSchedules api={api} clients={clients} campaigns={campaigns} onReport={showGenerated}/>}
   </>;
 }
