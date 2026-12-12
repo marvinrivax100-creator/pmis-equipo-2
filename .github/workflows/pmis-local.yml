@@ -24,6 +24,7 @@ jobs:
           node tests/sprint2.mjs
           node tests/roles.mjs
           node tests/integration.mjs
+          node tests/sprint5.mjs
       - name: Construir e iniciar el contenedor
         run: docker compose -p pmisci up -d --build
       - name: Comprobar acceso, roles, campaña y fechas

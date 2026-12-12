@@ -5,7 +5,7 @@ services:
       PMIS_PUBLIC_ORIGIN: ${PMIS_PUBLIC_ORIGIN:-}
       PMIS_DEMO: ${PMIS_DEMO:-true}
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${PMIS_PORT:-3000}:3000"
     volumes:
       - pmis_data:/app/data
     restart: unless-stopped
