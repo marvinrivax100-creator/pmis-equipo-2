@@ -7,9 +7,10 @@ type CampaignRow = {
   budget: number; pieces: number; approved: number;
 };
 type Snapshot = {
-  filters: { client_id: string; campaign_id: string; from: string; to: string };
+  filters: { client_id: string; campaign_id: string; from: string; to: string; channel?: string };
   campaigns: CampaignRow[];
   trend: { month: string; pieces: number; approved: number }[];
+  channels?: { channel: string; pieces: number; approved: number }[];
   totals: { campaigns: number; budget: number; pieces: number; approved: number };
 };
 type ReportSummary = { id: string; name: string; created: string };
@@ -75,6 +76,8 @@ async function exportReport(report: Report, format: 'csv' | 'xlsx' | 'pdf') {
 
 function Indicators({ data }: { data: Snapshot }) {
   const max = Math.max(1, ...data.trend.map(month => month.pieces));
+  const [selected, setSelected] = useState('');
+  const campaignDetail = data.campaigns.find(campaign => campaign.id === selected);
   return <>
     <dl className="module-metrics">
       <div><dt>Campañas</dt><dd>{data.totals.campaigns}</dd></div>
@@ -89,19 +92,98 @@ function Indicators({ data }: { data: Snapshot }) {
         <span style={{ width: month.approved / max * 100 + '%' }} />
       </div><small>{month.approved} de {month.pieces} aprobados</small>
     </li>)}</ul> : <p className="muted">Sin contenidos en el periodo seleccionado.</p>}
+    {!!data.channels?.length && <div className="tablewrap">
+      <table><caption>Resultados por canal</caption><thead><tr><th>Canal</th><th>Piezas</th><th>Aprobadas</th></tr></thead>
+        <tbody>{data.channels.map(channel => <tr key={channel.channel}><td>{channel.channel}</td><td>{channel.pieces}</td><td>{channel.approved}</td></tr>)}</tbody>
+      </table>
+    </div>}
     <div className="tablewrap">
       <table><thead><tr><th>Campaña</th><th>Cliente</th><th>Presupuesto</th><th>Piezas</th><th>Aprobadas</th></tr></thead>
         <tbody>{data.campaigns.map(campaign => <tr key={campaign.id}>
-          <td>{campaign.name}</td><td>{campaign.client}</td><td>{money.format(campaign.budget)}</td><td>{campaign.pieces}</td><td>{campaign.approved}</td>
+          <td><button className="textbutton" onClick={() => setSelected(campaign.id)}>{campaign.name}</button></td>
+          <td>{campaign.client}</td><td>{money.format(campaign.budget)}</td><td>{campaign.pieces}</td><td>{campaign.approved}</td>
         </tr>)}</tbody>
       </table>
       {!data.campaigns.length && <p className="muted">Sin campañas para los filtros actuales.</p>}
     </div>
+    {campaignDetail && <section className="campaign-detail">
+      <h4>{campaignDetail.name} · {campaignDetail.client}</h4>
+      <p>{campaignDetail.approved} de {campaignDetail.pieces} piezas aprobadas</p>
+      <progress aria-label="Piezas aprobadas" value={campaignDetail.approved} max={Math.max(1, campaignDetail.pieces)} />
+      <p className="muted">{campaignDetail.start} a {campaignDetail.end} · {campaignDetail.status}</p>
+    </section>}
   </>;
 }
 
-export function Reports({ api, clients, campaigns, mode }: {
-  api: Api; clients: Option[]; campaigns: Campaign[]; mode: 'kpi' | 'reports';
+type Schedule = { id: string; name: string; frequency: string; next_day: string; client?: string; campaign?: string };
+const frequencies = { daily: 'Diaria', weekly: 'Semanal', monthly: 'Mensual' };
+const localDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'America/El_Salvador', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+function ReportSchedules({ api, clients, campaigns }: { api: Api; clients: Option[]; campaigns: Campaign[] }) {
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [client, setClient] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function refresh() { setSchedules(await api('programaciones')); }
+  useEffect(() => {
+    refresh().catch(error => setError(error.message));
+    const timer = setInterval(() => { refresh().catch(() => {}); }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function schedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    setError('');
+    try {
+      await api('programaciones', fields);
+      form.reset();
+      setClient('');
+      await refresh();
+    } catch (error) { setError((error as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  async function cancel(id: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await api('programaciones/' + id, undefined, 'DELETE');
+      await refresh();
+    } catch (error) { setError((error as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="panel module-panel">
+    <h3>Reportes periódicos</h3>
+    <p className="muted">El sistema guarda el reporte del periodo anterior en el historial. Las fechas usan la hora de El Salvador.</p>
+    <form className="module-form" onSubmit={schedule}>
+      <label>Título de la programación<input name="name" maxLength={120} required /></label>
+      <label>Frecuencia<select name="frequency" defaultValue="weekly">
+        {Object.entries(frequencies).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+      </select></label>
+      <label>Primer día de generación<input type="date" min={localDay.format(new Date())} name="first_day" required /></label>
+      <label>Cliente de la programación<select name="client_id" value={client} onChange={event => setClient(event.target.value)}>
+        <option value="">Todos</option>{clients.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+      </select></label>
+      <label>Campaña de la programación<select key={client} name="campaign_id"><option value="">Todas</option>
+        {campaigns.filter(campaign => !client || campaign.client_id === client).map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+      </select></label>
+      <button className="primary" disabled={busy}>Programar reporte</button>
+    </form>
+    {error && <p className="error" role="alert">{error}</p>}
+    {schedules.length ? <ul className="history-list">{schedules.map(item => <li className="module-heading" key={item.id}>
+      <div><strong>{item.name}</strong><small>{frequencies[item.frequency as keyof typeof frequencies]} · Próximo {item.next_day}
+      {item.client && ' · ' + item.client}{item.campaign && ' · ' + item.campaign}</small></div>
+      <button className="secondary" disabled={busy} onClick={() => cancel(item.id)}>Cancelar programación</button>
+    </li>)}</ul> : <p className="muted">No hay reportes programados.</p>}
+  </section>;
+}
+
+export function Reports({ api, clients, campaigns, mode, canSchedule }: {
+  api: Api; clients: Option[]; campaigns: Campaign[]; mode: 'kpi' | 'reports'; canSchedule?: boolean;
 }) {
   const [client, setClient] = useState('');
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -113,6 +195,10 @@ export function Reports({ api, clients, campaigns, mode }: {
   useEffect(() => {
     const request = isReport ? api('reportes').then(setHistory) : api('indicadores').then(setSnapshot);
     request.catch(error => setError(error.message));
+    if (isReport) {
+      const timer = setInterval(() => { api('reportes').then(setHistory).catch(() => {}); }, 30_000);
+      return () => clearInterval(timer);
+    }
   }, [isReport]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -145,11 +231,15 @@ export function Reports({ api, clients, campaigns, mode }: {
         </select></label>
         <label>Desde<input name="from" type="date" /></label>
         <label>Hasta<input name="to" type="date" /></label>
+        <label>Canal<select name="channel"><option value="">Todos los canales</option>
+          {['Instagram', 'Facebook', 'TikTok', 'LinkedIn', 'Web'].map(channel => <option key={channel}>{channel}</option>)}
+        </select></label>
         <button className="primary" disabled={busy}>{isReport ? 'Generar reporte' : 'Aplicar filtros'}</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
       {snapshot && <Indicators data={snapshot} />}
     </section>
+    {isReport && canSchedule && <ReportSchedules api={api} clients={clients} campaigns={campaigns}/>}
     {isReport && <section className="panel module-panel"><h3>Historial de reportes</h3>
       {history.length ? <ul className="history-list">{history.map(item => <li key={item.id}>
         <button className="textbutton" onClick={async () => {

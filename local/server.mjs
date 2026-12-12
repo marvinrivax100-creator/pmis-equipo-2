@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { adapter } from './db.mjs';
 import { demoEmail, hash, service } from './lib/service.mjs';
+import { generateDueReports } from './lib/reports.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -61,7 +62,8 @@ if (process.argv[2] === '--init-admin') {
     sqlite.close();
   }
 } else {
-  const handle = service(adapter(sqlite), {
+  const db = adapter(sqlite);
+  const handle = service(db, {
     allowDemo,
     secureCookie: Boolean(publicUrl) || process.env.COOKIE_SECURE === 'true',
   });
@@ -129,8 +131,22 @@ if (process.argv[2] === '--init-admin') {
 
   const portArg = process.argv.indexOf('--port');
   const port = Number(process.env.PORT || (portArg >= 0 ? process.argv[portArg + 1] : 3000));
+  let runningReports = false;
+  async function runReports() {
+    if (runningReports) return;
+    runningReports = true;
+    try { await generateDueReports(db); }
+    catch (error) { console.error('Error al generar reportes programados:', error.message); }
+    finally { runningReports = false; }
+  }
+  const reportTimer = setInterval(runReports, 30_000);
+  reportTimer.unref();
+  void runReports();
   server.listen(port, process.env.HOST || '127.0.0.1', () => {
     console.log('PMIS disponible en http://localhost:' + server.address().port);
   });
-  process.on('SIGTERM', () => server.close(() => sqlite.close()));
+  process.on('SIGTERM', () => {
+    clearInterval(reportTimer);
+    server.close(() => sqlite.close());
+  });
 }

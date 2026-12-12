@@ -1,3 +1,5 @@
+import {buildSnapshot,handleSchedule} from './reports.mjs';
+
 function text(value, label, max, fail) {
   const result = typeof value === 'string' ? value.trim() : '';
   if (!result || result.length > max) fail(`${label} debe tener entre 1 y ${max} caracteres.`);
@@ -5,22 +7,40 @@ function text(value, label, max, fail) {
 }
 
 export async function handleSprint5({ route, id, method, d, url, user, allowed, q, all, db, fail, out, validDate }) {
-  const routes = ['briefs', 'revisiones', 'asignaciones', 'indicadores', 'reportes'];
+  const routes = ['briefs', 'revisiones', 'asignaciones', 'indicadores', 'reportes', 'programaciones'];
   if (!routes.includes(route)) return;
+  if (route === 'programaciones') return handleSchedule({id,method,d,q,all,allowed,validDate,fail,out});
   const now = new Date().toISOString();
 
   if (route === 'briefs') {
     if (method === 'GET') {
       return out(await all('SELECT * FROM briefs ORDER BY created DESC'));
     }
-    if (method === 'POST') {
-      if (!allowed('contenidos')) fail('No tienes permiso para crear briefs.', 403);
+    if (!allowed('contenidos')) fail('No tienes permiso para gestionar briefs.', 403);
+    if (['PUT', 'DELETE'].includes(method)) {
+      if (!id || !await q('SELECT id FROM briefs WHERE id=?', id).first()) fail('Brief no encontrado.', 404);
+      if (await q("SELECT id FROM contents WHERE brief_id=? AND (status<>'Borrador' OR ?='DELETE')", id, method).first()) {
+        fail('El brief está vinculado a contenido y la acción no está disponible.', 409);
+      }
+      if (method === 'DELETE') {
+        await q('DELETE FROM briefs WHERE id=?', id).run();
+        return out({ ok: true });
+      }
+    }
+    if (['POST', 'PUT'].includes(method)) {
       const campaign = await q('SELECT client_id FROM campaigns WHERE id=?', d.campaign_id).first();
       if (!campaign || (d.client_id && campaign.client_id !== d.client_id)) fail('La campaña no corresponde al cliente.');
+      const fields = [text(d.title, 'El título', 120, fail), text(d.objective, 'El objetivo', 3000, fail),
+        text(d.audience, 'La audiencia', 1000, fail)];
+      if (method === 'PUT') {
+        if (await q('SELECT id FROM contents WHERE brief_id=? AND campaign_id<>?', id, d.campaign_id).first()) {
+          fail('El brief está vinculado a otra campaña.', 409);
+        }
+        await q('UPDATE briefs SET campaign_id=?,title=?,objective=?,audience=? WHERE id=?', d.campaign_id, ...fields, id).run();
+        return out({ id });
+      }
       const briefId = crypto.randomUUID();
-      await q('INSERT INTO briefs VALUES(?,?,?,?,?,?)', briefId, d.campaign_id,
-        text(d.title, 'El título', 120, fail), text(d.objective, 'El objetivo', 3000, fail),
-        text(d.audience, 'La audiencia', 1000, fail), now).run();
+      await q('INSERT INTO briefs VALUES(?,?,?,?,?,?)', briefId, d.campaign_id, ...fields, now).run();
       return out({ id: briefId }, 201);
     }
   }
@@ -63,12 +83,12 @@ export async function handleSprint5({ route, id, method, d, url, user, allowed, 
   }
 
   if (route === 'asignaciones') {
+    if (!allowed('asignar')) fail('No tienes permiso para gestionar responsables.', 403);
     if (method === 'GET') {
       return out(await all(`SELECT m.campaign_id,m.user_id,m.role,c.name AS campaign,u.name AS person
         FROM project_members m JOIN users u ON u.id=m.user_id JOIN campaigns c ON c.id=m.campaign_id
         ORDER BY c.name,u.name`));
     }
-    if (!allowed('asignar')) fail('No tienes permiso para asignar responsables.', 403);
     if (!id || !await q('SELECT id FROM campaigns WHERE id=?', id).first()) fail('Proyecto no encontrado.', 404);
     if (method === 'PUT') {
       const member = await q('SELECT id FROM users WHERE active=1 AND id=?', d.user_id).first();
@@ -86,31 +106,15 @@ export async function handleSprint5({ route, id, method, d, url, user, allowed, 
 
   if (route === 'indicadores' && method === 'GET' || route === 'reportes' && method === 'POST') {
     const filters = method === 'GET' ? Object.fromEntries(url.searchParams) : d;
-    const { client_id = '', campaign_id = '', from = '', to = '' } = filters;
+    const { client_id = '', campaign_id = '', from = '', to = '', channel = '' } = filters;
     if (from && !validDate(from) || to && !validDate(to) || from && to && from > to) {
       fail('Selecciona un intervalo de fechas válido.');
     }
     if (campaign_id && !await q('SELECT id FROM campaigns WHERE id=? AND (? = \'\' OR client_id=?)',
       campaign_id, client_id, client_id).first()) fail('La campaña no corresponde al cliente.');
-    const campaigns = await all(`SELECT c.id,c.name,c.status,c.start,c.end,c.budget,cl.name AS client,
-        COUNT(co.id) AS pieces, SUM(CASE WHEN co.status='Aprobado' THEN 1 ELSE 0 END) AS approved
-      FROM campaigns c JOIN clients cl ON cl.id=c.client_id
-      LEFT JOIN contents co ON co.campaign_id=c.id AND (?='' OR co.date>=?) AND (?='' OR co.date<=?)
-      WHERE (?='' OR c.client_id=?) AND (?='' OR c.id=?) AND (?='' OR c.end>=?) AND (?='' OR c.start<=?)
-      GROUP BY c.id ORDER BY c.start,c.name`, from, from, to, to, client_id, client_id,
-      campaign_id, campaign_id, from, from, to, to);
-    const trend = await all(`SELECT substr(co.date,1,7) AS month, COUNT(*) AS pieces,
-        SUM(CASE WHEN co.status='Aprobado' THEN 1 ELSE 0 END) AS approved
-      FROM contents co JOIN campaigns c ON c.id=co.campaign_id
-      WHERE (?='' OR c.client_id=?) AND (?='' OR c.id=?) AND (?='' OR co.date>=?) AND (?='' OR co.date<=?)
-      AND (?='' OR c.end>=?) AND (?='' OR c.start<=?)
-      GROUP BY month ORDER BY month`, client_id, client_id, campaign_id, campaign_id, from, from, to, to,
-      from, from, to, to);
-    const totals = campaigns.reduce((sum, c) => ({
-      campaigns: sum.campaigns + 1, budget: sum.budget + c.budget,
-      pieces: sum.pieces + c.pieces, approved: sum.approved + c.approved,
-    }), { campaigns: 0, budget: 0, pieces: 0, approved: 0 });
-    const snapshot = { filters: { client_id, campaign_id, from, to }, campaigns, trend, totals };
+    if (client_id && !await q('SELECT id FROM clients WHERE id=?', client_id).first()) fail('Cliente inválido.');
+    if (typeof channel !== 'string' || channel.length > 60) fail('Canal inválido.');
+    const snapshot = await buildSnapshot(all, {client_id,campaign_id,from,to,channel});
     if (route === 'indicadores') return out(snapshot);
     const name = text(d.name, 'El título', 120, fail);
     const reportId = crypto.randomUUID();

@@ -35,6 +35,10 @@
 .chart-track { height: 16px; position: relative; border-radius: 4px; overflow: hidden; background: #f1f0f8; }
 .chart-track span { position: absolute; height: 100%; background: #b1a2ee; border-radius: 4px; }
 .chart-track span + span { background: #453391; }
+.recovery-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.recovery-page > section { width: min(100%, 520px); }
+.recovery-page .module-form { grid-template-columns: 1fr; }
+.dashboard-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; }
 @media (max-width: 575px) {
   .module-panel { padding: 12px; }
   .calendar-grid { gap: 2px; }

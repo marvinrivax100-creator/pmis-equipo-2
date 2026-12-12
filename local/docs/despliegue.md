@@ -37,5 +37,5 @@ SQLite se guarda en el volumen `pmis_data`. Conserva un respaldo antes de actual
 
 ## Pruebas existentes
 
-Desde `local/`, ejecuta `node tests/sprint2.mjs`, `node tests/roles.mjs`, `node tests/integration.mjs` y `node tests/sprint5.mjs`. El flujo de GitHub Actions también tiene una comprobación del contenedor y la persistencia tras reiniciar.
+Desde `local/`, ejecuta `node tests/sprint2.mjs`, `node tests/roles.mjs`, `node tests/integration.mjs`, `node tests/sprint5.mjs` y `node tests/acceptance.mjs`. GitHub Actions también comprueba Docker y la persistencia tras reiniciar.
 
